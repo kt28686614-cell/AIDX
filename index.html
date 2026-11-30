@@ -1628,11 +1628,15 @@ async function searchPubMed(term,n=10){
  const es=await fx(B+'esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax='+n+'&term='+encodeURIComponent(term)+T);
  const ids=es?.esearchresult?.idlist||[];const count=Number(es?.esearchresult?.count||0);
  if(!ids.length)return{items:[],count};
- await sleep(380);
- const sm=await fx(B+'esummary.fcgi?db=pubmed&retmode=json&id='+ids.join(',')+T);
- await sleep(380);
- let ab={};
- try{ab=parsePubmedXML(await fx(B+'efetch.fcgi?db=pubmed&rettype=abstract&retmode=xml&id='+ids.join(',')+T,'text'))}catch(_){}
+ // 후보가 많을 때 NCBI 요청이 막히지 않도록 100편씩 나눠 조회
+ const sm={result:{}};let ab={};
+ for(let i=0;i<ids.length;i+=100){
+  const chunk=ids.slice(i,i+100).join(',');
+  await sleep(380);
+  try{Object.assign(sm.result,(await fx(B+'esummary.fcgi?db=pubmed&retmode=json&id='+chunk+T))?.result||{})}catch(e){if(!i)throw e}
+  await sleep(380);
+  try{Object.assign(ab,parsePubmedXML(await fx(B+'efetch.fcgi?db=pubmed&rettype=abstract&retmode=xml&id='+chunk+T,'text')))}catch(_){}
+ }
  const items=ids.map(id=>{const r=sm?.result?.[id]||{};const doi=(r.articleids||[]).find(x=>x.idtype==='doi')?.value||((r.elocationid||'').match(/10\.\S+/)||[''])[0];const types=(ab[id]?.types&&ab[id].types.length)?ab[id].types:(r.pubtype||[]);
   return{title:strip(r.title)||'(제목 없음)',authors:(r.authors||[]).map(a=>a.name),year:(String(r.pubdate||'').match(/\d{4}/)||[''])[0],journal:r.fulljournalname||r.source||'',design:designFrom(types),types,pmid:id,pmcid:(r.articleids||[]).find(x=>x.idtype==='pmc')?.value||'',pmcStatus:'PubMed 레코드에서 PMCID를 확인하지 못함',doi,secs:ab[id]?.secs||[],abstract:joinAbstractSections(ab[id]?.secs||[]),abstractSource:'PubMed 초록'}});
  return{items,count};
@@ -1643,7 +1647,20 @@ async function searchEPMC(query,n=10){
  return{items,count:Number(d?.hitCount||items.length)};
 }
 async function searchS2(query,n=10,types=''){
- const d=await fx('https://api.semanticscholar.org/graph/v1/paper/search?limit='+n+'&fields=title,authors,year,venue,journal,externalIds,abstract,publicationTypes,url&query='+encodeURIComponent(query)+(types?'&publicationTypes='+types:''));
+ if(n>100){
+  // Semantic Scholar는 한 번에 100편까지만 주므로 나눠 받음
+  const pages=[];
+  for(let offset=0;offset<n;offset+=100){
+   try{pages.push(await searchS2Page(query,Math.min(100,n-offset),types,offset))}catch(e){if(!offset)throw e;break}
+   if(pages.at(-1).items.length<100)break;
+   await sleep(1100);
+  }
+  return{items:pages.flatMap(p=>p.items),count:pages[0]?.count||0};
+ }
+ return searchS2Page(query,n,types,0);
+}
+async function searchS2Page(query,n,types,offset){
+ const d=await fx('https://api.semanticscholar.org/graph/v1/paper/search?offset='+offset+'&limit='+n+'&fields=title,authors,year,venue,journal,externalIds,abstract,publicationTypes,url&query='+encodeURIComponent(query)+(types?'&publicationTypes='+types:''));
  const items=(d?.data||[]).map(r=>({title:r.title||'',authors:(r.authors||[]).map(a=>a.name),year:r.year||'',journal:r.journal?.name||r.venue||'',design:designFrom(r.publicationTypes||[]),types:r.publicationTypes||[],pmid:r.externalIds?.PubMed||'',doi:r.externalIds?.DOI||'',pmcid:r.externalIds?.PubMedCentral||r.externalIds?.PMC||'',url:r.url||'',secs:[],abstract:abstractText(r.abstract),abstractSource:'Semantic Scholar 초록'}));
  return{items,count:Number(d?.total||items.length)};
 }
@@ -1754,16 +1771,16 @@ async function runSearch(kind){
  const generated=kind==='scholar'?input===generatedScholar:kind==='consensus'&&input===generatedConsensus;
  const alternative=direct?input:generated?E.query:keywords;
  const tries=[];
- if(!direct)tries.push(['Semantic Scholar',()=>searchS2(input,100)]);
+ if(!direct)tries.push(['Semantic Scholar',()=>searchS2(input,300)]);
  tries.push(
-  ['PubMed',()=>searchPubMed('('+alternative+')'+PEDRO_FILTER+' AND hasabstract',100)],
-  ['Europe PMC',()=>searchEPMC('('+europePMCTerms(alternative)+')'+EPMC_TYPES+' AND HAS_ABSTRACT:Y',100)]
+  ['PubMed',()=>searchPubMed('('+alternative+')'+PEDRO_FILTER+' AND hasabstract',300)],
+  ['Europe PMC',()=>searchEPMC('('+europePMCTerms(alternative)+')'+EPMC_TYPES+' AND HAS_ABSTRACT:Y',300)]
  );
  if(kind==='scholar'){
   const crossrefQuery=generated&&selected.length>1
    ?'lumbar disc herniation radiculopathy '+selected.map(x=>x.en.split(/[/(]/)[0].trim()).join(' ')
    :keywords;
-  tries.push(['Crossref',()=>searchCrossref(crossrefQuery,100)]);
+  tries.push(['Crossref',()=>searchCrossref(crossrefQuery,300)]);
  }
  function progress(message){
   const host=q('#ivResults');
