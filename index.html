@@ -349,6 +349,8 @@ main section textarea:focus,main section input:focus,main section select:focus{o
 .iv-tab{border:1px solid var(--line);background:var(--card);color:var(--mut);padding:8px 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 .iv-tab.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
 .iv-pane{display:none}.iv-pane.on{display:block}
+.fitt-tag{display:inline-block;margin:0 2px 0 3px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.6;background:var(--accbg);color:var(--acc);white-space:nowrap;vertical-align:baseline}
+.fitt-box{margin:0 0 10px}.fitt-count{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;margin:0 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.fitt-num{font-size:15px;font-weight:800;color:var(--acc)}.fitt-table td,.fitt-table th{vertical-align:top}.fitt-table td:first-child{white-space:nowrap}
 .iv-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f7;color:#425466;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .iv-badge.ok{background:var(--accbg);color:var(--acc)}
 .iv-badge.warn{background:#fef3c7;color:#92400e}
@@ -1796,29 +1798,32 @@ async function runSearch(kind){
    if(!item){last.unverified++;return}
    item.rid='r'+index;
    last.items.push(item);
-   if(status)host.insertAdjacentHTML('beforeend',resHTML(item,last));
+   if(status&&fittComplete(item))host.insertAdjacentHTML('beforeend',resHTML(item,last));
   });
   persist();
   const host=q('#ivResults');
   const status=host?.querySelector('[data-search-progress]');
-  if(status&&last.items.length)status.outerHTML=resultsHeader(last,last.items.length);
+  const fittShown=last.items.filter(fittComplete).length;
+  if(status&&fittShown)status.outerHTML=resultsHeader(last,fittShown,last.items.length-fittShown);
   else if(host)host.innerHTML=resultsHTML();
  }finally{searching=false}
 }
 
-function resultsHeader(last,verified){
+function resultsHeader(last,verified,fittExcluded=0){
  const head=`<div class="iv-meta"><b>${H(KIND_LABEL[last.kind])}</b> · 검색일 ${H(last.date)} · 검색어 <code>${H(firstLine(last.query,300))}</code></div>`;
  if(last.failed)return head+`<div class="iv-alert"><b>검색 실패</b><br>${last.errors.map(H).join('<br>')}<br>다운로드한 파일을 PC용 크롬에서 열고 다시 검색하세요.</div>`;
- return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''}${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
+ return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · FITT-VP 6요소 모두 명시 ${verified}편${fittExcluded?' · FITT-VP 일부 누락 '+fittExcluded+'편 제외':''}${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
 }
 function resultsHTML(){
  const last=IV.evidence.last;
  if(!last)return '<div class="iv-empty">아직 검색하지 않았습니다.</div>';
- const items=last.items.filter(isSearchAbstractReady);
- const head=resultsHeader(last,items.length);
+ const ready=last.items.filter(isSearchAbstractReady);
+ const items=ready.filter(fittComplete);
+ const head=resultsHeader(last,items.length,ready.length-items.length);
  if(last.failed)return head;
  if(items.length)return head+items.map(it=>resHTML(it,last)).join('');
- const message=last.count&&(!last.abstractChecked||!last.unverified)
+ const message=ready.length?'초록에 FITT-VP 6요소(F·I·Time·Type·V·P)가 모두 명시된 논문이 없습니다. 검색어나 관심 중재를 바꿔 다시 검색해 보세요.'
+  :last.count&&(!last.abstractChecked||!last.unverified)
   ?'검색 버튼을 다시 누르면 초록 전문과 전체 한국어 번역을 확인합니다.'
   :last.unverified?'초록 전문과 전체 한국어 번역이 모두 확보된 논문이 없습니다.':'검색 조건에 맞는 논문이 없습니다.';
  return head+`<div class="iv-empty">${message}</div>`;
@@ -2201,6 +2206,125 @@ function hasCompleteSearchAbstract(it){
 function isSearchAbstractReady(it){
  return hasCompleteSearchAbstract(it)&&isKo(it.analysis.korean?.full);
 }
+/* FITT-VP 자동 표시(초록 원문·한국어 번역 표시 전용, 원문 텍스트는 변경하지 않음) */
+const FITT_CODES=[['F','빈도','운동을 얼마나 자주 했는지'],['I','강도','어느 정도의 부하나 노력으로 했는지'],['Time','시간','한 회에 얼마나 오래 했는지'],['Type','유형','어떤 운동을 했는지'],['V','총운동량','일정 기간에 수행한 전체 운동량'],['P','점진적 진행','강도나 시간 등을 어떻게 늘렸는지']];
+const FITT_NUM='\\d+(?:\\.\\d+)?(?:\\s*(?:-|–|~|to)\\s*\\d+(?:\\.\\d+)?)?';
+const FITT_WORDNUM='(?:\\d+|one|two|three|four|five|six|seven)';
+const FITT_TYPE_EN='(?:high[- ]intensity interval (?:training|exercise)|HIIT|(?:moderate[- ]intensity )?continuous (?:aerobic )?training|(?:stationary |recumbent )?(?:cycling|cycle ergometer(?: exercise| training)?|bicycle (?:exercise|training))|treadmill (?:walking|running|training|exercise)|Nordic walking|walking (?:exercise|program|training)|brisk walking|walking|running|jogging|swimming|aquatic (?:exercise|therapy|training)|water[- ]based exercise|aerobic (?:exercise|training)|(?:progressive )?resistance (?:exercise|training)|strength(?:ening)? (?:exercise|training)|weight training|endurance (?:exercise|training)|interval training|circuit training|Pilates|yoga|tai chi|qigong|stretching(?: exercises?)?|balance (?:exercise|training)|core (?:stabili[sz]ation |strengthening )?(?:exercise|training)s?|(?:lumbar )?stabili[sz]ation exercises?|motor control exercises?|plyometric (?:exercise|training)|elastic[- ]band (?:exercise|training)|Thera-?Band exercises?|neuromuscular (?:exercise|training)|proprioceptive (?:exercise|training)|isometric (?:exercise|training)|isokinetic (?:exercise|training)|eccentric (?:exercise|training)|McKenzie exercises?|whole[- ]body vibration training|inspiratory muscle training|aerobic dance|dance (?:exercise|training))(?!\\s*(?:speed|tests?|distance|ability|capacity|performance|velocity|endurance test))';
+const FITT_TYPE_KO='(?:고강도\\s*인터벌\\s*(?:훈련|운동)|인터벌\\s*(?:훈련|운동)|(?:고정식\\s*)?자전거\\s*(?:에르고미터\\s*)?(?:운동|훈련)|자전거\\s*에르고미터|트레드밀\\s*(?:걷기|보행|달리기|운동|훈련)|노르딕\\s*워킹|걷기\\s*(?:운동|프로그램|훈련)|빠르게\\s*걷기|달리기|조깅|수영|수중\\s*(?:운동|치료|훈련)|유산소\\s*(?:운동|훈련)|(?:점진적\\s*)?저항\\s*(?:운동|훈련)|근력\\s*(?:강화\\s*)?(?:운동|훈련)|지구력\\s*(?:운동|훈련)|서킷\\s*(?:운동|훈련)|필라테스|요가|태극권|기공|스트레칭(?:\\s*운동)?|균형\\s*(?:운동|훈련)|코어\\s*(?:안정화\\s*|강화\\s*)?(?:운동|훈련)|(?:요부\\s*)?안정화\\s*운동|운동\\s*조절\\s*운동|플라이오메트릭\\s*(?:운동|훈련)|탄력\\s*밴드\\s*(?:운동|훈련)|세라밴드\\s*운동|신경근\\s*(?:운동|훈련)|고유수용성?\\s*(?:감각\\s*)?(?:운동|훈련)|등척성\\s*(?:운동|훈련)|등속성\\s*(?:운동|훈련)|원심성\\s*(?:운동|훈련)|맥켄지\\s*운동|전신\\s*진동\\s*(?:운동|훈련)|흡기\\s*근\\s*훈련|에어로빅\\s*댄스|댄스\\s*(?:운동|훈련)|걷기)(?!\\s*(?:속도|능력|검사|거리|수행|기능))';
+const FITT_I_REF='(?:(?:the\\s+)?(?:(?:age[- ])?predicted\\s+)?(?:maximal|maximum|max|peak)\\s+(?:heart rate|HR|oxygen (?:uptake|consumption)|V̇?O2|aerobic capacity|voluntary (?:isometric )?contraction|work ?(?:load|rate)|power)|heart rate reserve|HR\\s?(?:max|peak|R)|HRR|V̇?O2\\s?(?:max|peak|R)|1\\s?-?RM|one[- ]repetition maximum|MVC|MVIC|W\\s?(?:max|peak))';
+const FITT_PATTERNS={
+ F:[
+  new RegExp('\\b'+FITT_WORDNUM+'(?:\\s*(?:-|–|to)\\s*'+FITT_WORDNUM+')?\\s*(?:times?|sessions?|days?|d|x|×)\\s*(?:(?:per|a|each|every|\\/)\\s*(?:week|wk|day)|weekly|daily)\\b','gi'),
+  /\b(?:once|twice|thrice)\s+(?:(?:a|per|each)\s+)?(?:week|day)\b|\b(?:once|twice|thrice)\s+(?:weekly|daily)\b/gi,
+  /\b(?:every day|every other day|on alternate days)\b/gi,
+  /(?:매\s*)?주\s*당?\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:회|번|일)(?!\s*(?:측정|평가|검사))|(?:일주일에|1\s*주일?에)\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:회|번|일)|(?:하루|1\s*일|일)\s*\d+\s*(?:회|번)(?!\s*(?:측정|평가|검사))|격일(?:로)?/g
+ ],
+ I:[
+  new RegExp(FITT_NUM+'\\s*%\\s*(?:of\\s+)?'+FITT_I_REF,'gi'),
+  new RegExp('\\b(?:RPE|rating of perceived exertion|Borg(?:\\s+(?:CR-?10|RPE))?(?:\\s+scale)?)\\s*(?:\\([^)]*\\)\\s*)?(?:of|between|at|=)?\\s*\\d+(?:\\s*(?:-|–|to|and)\\s*\\d+)?','gi'),
+  /\b(?:low|light|moderate|high|vigorous)(?:\s*(?:-|to)\s*(?:moderate|high|vigorous))?[- ]intensity\b(?!\s+(?:interval|continuous))/gi,
+  /\b\d+\s*-?\s*RM\b(?!\s*(?:test|was|were))/g,
+  new RegExp('(?:(?:연령\\s*)?(?:예측\\s*)?최대\\s*심박\\s*수|여유\\s*심박\\s*수|예비\\s*심박\\s*수|최대\\s*산소\\s*(?:섭취량|소비량)|최대\\s*수의적?\\s*(?:등척성\\s*)?수축|1\\s*RM|1\\s*회\\s*최대\\s*반복(?:\\s*횟수)?|HR\\s*max|HRR)\\s*(?:\\([^)]*\\)\\s*)?의\\s*'+FITT_NUM+'\\s*%','gi'),
+  new RegExp(FITT_NUM+'\\s*%\\s*'+FITT_I_REF,'gi'),
+  /(?:운동\s*자각도|자각\s*운동\s*강도|RPE|Borg)\s*(?:척도)?\s*(?:\([^)]*\)\s*)?\d+(?:\s*[~\-–]\s*\d+)?/gi,
+  /(?:저|중|고|중등도|격렬한)\s*강도(?!\s*(?:인터벌|지속))/g
+ ],
+ Time:[
+  /\b\d+(?:\.\d+)?(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?[- ]?(?:min(?:ute)?s?|h(?:ours?|rs?)?)(?:\s+(?:each|per\s+(?:session|day|class|bout|visit)|a\s+day|daily|\/\s*(?:session|day))|[- ](?:long\s+)?(?:sessions?|bouts?|classes))\b/gi,
+  /\b(?:sessions?|bouts?|classes)\s+(?:of|lasting|lasted)\s+(?:approximately\s+|about\s+)?\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?)\b/gi,
+  /\bfor\s+\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?)\b(?!\s*(?:(?:per|a|each|\/)\s*week|weekly))/gi,
+  new RegExp('(?:회당|1\\s*회당?|한\\s*회(?:에|당)?|세션당|매\\s*회기?|회기당|1\\s*일|하루(?:에)?)\\s*'+FITT_NUM+'\\s*(?:분|시간)','g'),
+  new RegExp('(?<!(?:주당|일주일에|총)\\s*)'+FITT_NUM+'\\s*(?:분|시간)\\s*(?:씩|간|동안)','g')
+ ],
+ Type:[new RegExp('\\b'+FITT_TYPE_EN+'\\b','gi'),new RegExp(FITT_TYPE_KO,'g')],
+ V:[
+  /\b(?:a\s+)?total of\s+\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:supervised\s+|training\s+|exercise\s+)?(?:sessions?|min(?:ute)?s?|h(?:ours?)?|MET[- ]?(?:min(?:ute)?s?|h(?:ours?)?)|kcal)\b(?:\s+(?:per|a|each)\s+week)?/gi,
+  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?|MET[- ]?(?:min(?:ute)?s?|h(?:ours?)?)|kcal)\s*(?:(?:per|a|each)\s+week|\/\s*(?:week|wk)|weekly)\b/gi,
+  new RegExp('(?:주당|일주일에|1\\s*주일?에|주)\\s*(?:총\\s*)?'+FITT_NUM+'\\s*(?:분|시간|MET|kcal)','g'),
+  /총\s*\d+\s*(?:회|분|시간|세션|회기)(?!\s*(?:측정|평가|검사))/g
+ ],
+ P:[
+  /\b(?:(?:was|were)\s+)?(?:progressively|gradually|incrementally|systematically)\s+(?:increased|progressed|advanced|adjusted|raised)\b[^.;,]{0,60}/gi,
+  /\b(?:increased|progressed|advanced|raised)\s+(?:by\s+\d[^.;,]{0,40}|(?:every|each)\s+[^.;,]{1,30}|weekly\b[^.;,]{0,20}|from\s+\d[^.;,]{0,50})/gi,
+  /\bprogressive(?:ly)?\s+(?:overload|increases?)\b[^.;,]{0,40}/gi,
+  /(?:점진적으로|점차(?:적으로)?|단계적으로|매주|매\s*\d+\s*주(?:마다)?|\d+\s*주(?:마다|차에|째에))[^.,;]{0,40}?(?:증가|늘|높|상향)[가-힣]*/g
+ ]
+};
+const FITT_EXERCISE=new RegExp('\\b(?:exercis\\w*|train\\w*|programs?|programmes?|interventions?|sessions?|workouts?)\\b|운동|훈련|프로그램|중재|세션|회기|'+FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i');
+const FITT_RESULT=/\b(?:significant\w*|p\s*[<=>≤]|improv(?:ed|ements?)|reduc(?:ed|tions?)|increases?\s+in|decrease[sd]?|compared with (?:the )?control|showed|found|resulted|effect sizes?|confidence interval|95%\s*CI)\b|유의|개선되|감소하였|감소했|증가하였|증가했|나타났|차이를 보|효과가 있/i;
+const FITT_MEASURE=/\b(?:measured|assessed|evaluated|outcomes?|tested|recorded|questionnaires?|scales?|scores?|follow[- ]?ups?)\b|측정|평가|검사|설문|척도|결과\s*변수|추적\s*관찰/i;
+const FITT_DELIVER=/\b(?:perform\w*|underw\w*|receiv\w*|participat\w*|complet\w*|consist\w*|undert\w*|engag\w*|attend\w*|trained|exercised|practi[cs]\w*|walked|cycled|comprised|involv\w*|delivered|prescribed|progress\w*|supervised)\b|수행|실시|참여|받았|시행|적용|구성|진행|처방|훈련하|운동하/i;
+function fittSentenceOK(sentence){
+ if(!FITT_EXERCISE.test(sentence)||FITT_RESULT.test(sentence))return false;
+ return !FITT_MEASURE.test(sentence)||FITT_DELIVER.test(sentence);
+}
+function fittSentences(text,from,to){
+ const out=[];const slice=text.slice(from,to);
+ const re=/(?<=[.!?。])\s+(?=[A-Za-z가-힣\d("\[])|\n+/g;let start=0,m;
+ while((m=re.exec(slice))){out.push([from+start,from+m.index]);start=m.index+m[0].length}
+ out.push([from+start,to]);
+ return out.filter(([s,e])=>e>s);
+}
+// Methods 범위: 'met' 행은 전체, '초록 전문'은 Methods 제목 구간(제목이 없으면 전체)에서 운동 방법 문장만
+function fittScopes(text,whole){
+ let ranges=[[0,text.length]];
+ if(!whole){
+  const hits=[...text.matchAll(abstractHeadings())];
+  if(hits.length){
+   ranges=hits.map((hit,i)=>[hit.index+hit[0].length,hits[i+1]?.index??text.length,labelToSec(hit[1])]).filter(r=>r[2]==='met').map(([s,e])=>[s,e]);
+  }
+ }
+ return ranges.flatMap(([s,e])=>fittSentences(text,s,e)).filter(([s,e])=>fittSentenceOK(text.slice(s,e)));
+}
+function fittMarks(text,whole){
+ text=String(text||'');
+ const found=[];
+ for(const [s,e] of fittScopes(text,whole)){
+  const part=text.slice(s,e);
+  for(const [code,list] of Object.entries(FITT_PATTERNS))for(const re of list){
+   re.lastIndex=0;let m;
+   while((m=re.exec(part))){
+    if(!m[0].trim()){re.lastIndex++;continue}
+    const raw=m[0].replace(/[\s,;:]+$/,'');
+    found.push({start:s+m.index,end:s+m.index+raw.length,code,text:raw});
+   }
+  }
+ }
+ // 겹치면 더 긴 표현 하나만 남김(예: high-intensity interval training → Type)
+ found.sort((a,b)=>(b.end-b.start)-(a.end-a.start)||a.start-b.start);
+ const kept=[];
+ for(const f of found)if(!kept.some(k=>f.start<k.end&&k.start<f.end))kept.push(f);
+ const seenType=new Set();
+ return kept.sort((a,b)=>a.start-b.start).filter(f=>{
+  if(f.code!=='Type')return true;
+  const key=f.text.toLowerCase().replace(/\s+/g,'');
+  if(seenType.has(key))return false;seenType.add(key);return true;
+ });
+}
+function fittHTML(text,whole){
+ text=String(text||'');
+ const marks=fittMarks(text,whole);
+ let html='',at=0;
+ for(const f of marks){
+  html+=H(text.slice(at,f.end))+'<span class="fitt-tag" title="'+H(FITT_CODES.find(c=>c[0]===f.code)[1])+'">('+f.code+')</span>';
+  at=f.end;
+ }
+ return html+H(text.slice(at));
+}
+function fittTableHTML(text,whole){
+ const marks=fittMarks(text,whole);
+ const present=FITT_CODES.filter(([code])=>marks.some(f=>f.code===code)).map(([code])=>code);
+ const missing=FITT_CODES.map(([code])=>code).filter(code=>!present.includes(code));
+ return `<div class="fitt-box"><div class="fitt-count"><b>FITT-VP 포함 개수</b><span class="fitt-num">${present.length} / ${FITT_CODES.length}</span><span class="iv-note">포함 ${present.length?present.map(c=>'('+c+')').join(' '):'없음'}${missing.length?' · 누락 '+missing.map(c=>'('+c+')').join(' '):''}</span></div><p class="iv-note"><b>FITT-VP 자동 표시</b> · 초록에 적힌 운동 중재 표현만 표시했습니다. 계산하거나 보충한 값은 없으며, 자동 분류이므로 원문과 대조해 주세요.</p><div class="table-wrap"><table class="fitt-table"><thead><tr><th scope="col">기호</th><th scope="col">항목</th><th scope="col">초록에서 찾은 표현</th></tr></thead><tbody>${FITT_CODES.map(([code,label,desc])=>{
+  const hits=[...new Set(marks.filter(f=>f.code===code).map(f=>f.text))];
+  return `<tr><td><span class="fitt-tag">(${code})</span></td><td>${label}<br><small class="iv-note">${desc}</small></td><td>${hits.length?hits.map(H).join(' · '):'<span class="iv-note">초록에 명시 없음</span>'}</td></tr>`;
+ }).join('')}</tbody></table></div></div>`;
+}
+function fittComplete(it){
+ const codes=new Set(fittMarks(fullAbstract(it),false).map(f=>f.code));
+ return FITT_CODES.every(([code])=>codes.has(code));
+}
 function abstractRows(it){
  const a=it.analysis;
  const raw=fullAbstract(it);
@@ -2208,10 +2332,13 @@ function abstractRows(it){
   .filter(([, ,text])=>text&&text.trim()!==raw);
  return raw?[['full','초록 전문',raw],...rows]:rows;
 }
+function abstractDisplayText(a,k,language,text){
+ return language==='original'?text:a.korean[k==='met'?'methods:combined':k];
+}
 function abstractTextHTML(a,k,language,text){
- if(language==='original')return '<div style="white-space:pre-line">'+H(text)+'</div>';
- const translated=a.korean[k==='met'?'methods:combined':k];
- if(translated)return '<div style="white-space:pre-line">'+H(translated)+'</div>';
+ const shown=abstractDisplayText(a,k,language,text);
+ const body=t=>k==='full'||k==='met'?fittHTML(t,k==='met'):H(t);
+ if(shown)return '<div style="white-space:pre-line">'+body(shown)+'</div>';
  const failed=a.translationErrors[k==='met'?'methods:combined':k];
  return '<p class="iv-note">'+(failed?'한국어 번역을 가져오지 못했습니다.':'한국어 번역 중…')+'</p>';
 }
@@ -2219,9 +2346,12 @@ function abstractTableHTML(it,language){
  const a=it.analysis,st=a.st;
  const rows=abstractRows(it).filter(([key])=>language==='original'||!isSearchAbstractReady(it)
   ||key==='full'||a.korean[key==='met'?'methods:combined':key]);
+ const fittKey=rows.some(([key])=>key==='met')?'met':'full';
  if(!rows.length)return '<p class="iv-note">이 논문의 초록과 공개 본문을 불러오지 못했습니다. 위 논문 링크를 열거나 아래에서 초록 조회를 다시 시도할 수 있습니다.</p>';
  return `<div class="table-wrap"><table><tbody>${rows.map(([k,label,text])=>{
-  const content=abstractTextHTML(a,k,language,text);
+  const shown=abstractDisplayText(a,k,language,text);
+  const fittTable=k===fittKey&&shown?fittTableHTML(shown,k==='met'):'';
+  const content=fittTable+abstractTextHTML(a,k,language,text);
   return `<tr><th scope="row">${label}</th><td>
    ${k==='met'&&a.methods?.text?methodDetailsHTML(a,content):content}
    ${k==='full'&&it.abstractSource?`<p class="iv-note">출처 · ${H(it.abstractSource)}</p>`:''}
