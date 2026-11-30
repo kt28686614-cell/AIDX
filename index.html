@@ -1571,6 +1571,42 @@ function renderT1(){
 function doConfirm(){IV.confirm.snap=srcAll();IV.confirm.confirmedAt=nowStr();persist();renderT1();updateFlags()}
 
 /* =============== ② 중재 근거 검색 =============== */
+/* ③ 중재별 근거 검색: 카드 이름·방법 → PubMed 검색어 */
+const CARD_EV_CONCEPTS=[
+ {re:/맥켄지|mckenzie|mdt|방향\s*선호|directional|반복\s*(신전|굴곡)|repeated|신전\s*운동|extension/i,ids:['mdt']},
+ {re:/신경|슬라이더|slider|neural|neurodynam|glid/i,ids:['neural']},
+ {re:/안정화|코어|core|stabili|운동\s*조절|motor\s*control|버드\s*독|bird|브리지|bridg|플랭크|plank/i,ids:['stab']},
+ {re:/도수|관절\s*가동|manipul|mobiliz/i,ids:['manual']},
+ {re:/견인|traction/i,ids:['traction']},
+ {re:/교육|education|자가\s*관리|self-?manage/i,ids:['edu']},
+ {re:/근력|강화|strength|resist|둔근|glute|엉덩|hip\s*abduct/i,q:'("resistance training"[tiab] OR "strengthening exercise*"[tiab] OR "hip strengthening"[tiab] OR "gluteal"[tiab] OR "Resistance Training"[Mesh])'},
+ {re:/기능|functional|들기|lifting|일상|ADL|과제|힙\s*힌지|hip\s*hinge|보행|walking|걷기/i,q:'("functional training"[tiab] OR "functional exercise*"[tiab] OR "functional restoration"[tiab] OR walking[tiab] OR "graded activity"[tiab])'},
+ {re:/인체공학|ergonom|좌식|앉기|sitting|업무|workstation|작업|sit-?stand/i,q:'(ergonomic*[tiab] OR "sit-stand"[tiab] OR "sitting time"[tiab] OR "prolonged sitting"[tiab] OR workstation*[tiab] OR "workplace intervention*"[tiab])'}
+];
+function cardEvidenceQuery(c){
+ // 중재명에서 먼저 찾고, 없을 때만 시행 방법·목적까지 넓힘(설명 문장 속 단어로 엉뚱한 개념이 섞이지 않게)
+ const parts=[];const ids=new Set();
+ for(const text of [String(c.name||''),[c.method,c.purpose].filter(Boolean).join(' ')]){
+  for(const k of CARD_EV_CONCEPTS){if(!k.re.test(text))continue;if(k.ids)k.ids.forEach(x=>ids.add(x));if(k.q)parts.push(k.q)}
+  if(parts.length||ids.size)break;
+ }
+ INTERESTS.filter(x=>ids.has(x.id)).forEach(x=>parts.unshift(x.q));
+ if(!parts.length){const en=String(c.name||'').match(/[A-Za-z][A-Za-z\- ]{3,}/g);if(en)parts.push('('+en.map(w=>'"'+w.trim()+'"[tiab]').join(' OR ')+')')}
+ if(!parts.length)return null;
+ return POP_Q+' AND ('+[...new Set(parts)].join(' OR ')+')';
+}
+function cardEvidenceSearch(i){
+ const c=IV.program.cards[i];if(!c)return;
+ const qy=cardEvidenceQuery(c);
+ if(!qy){alert('중재명·방법에서 검색 개념을 찾지 못했습니다. 중재명에 운동 이름(예: 안정화 운동, 신경 슬라이더)을 적거나 ②에서 검색어를 직접 입력하세요.');return}
+ const E=IV.evidence;E.query=qy;E.searchTarget={card:c.id,name:String(c.name||'').trim()||'(이름 없음)',no:i+1,at:nowStr()};
+ persist();showTab('t2');runSearch('pubmed');
+}
+function cardSearchBanner(){
+ const t=IV.evidence.searchTarget;if(!t)return '';
+ const alive=IV.program.cards.some(c=>c.id===t.card);if(!alive)return '';
+ return `<div class="iv-alert" data-ev-target style="margin:8px 0">③ 중재 ${t.no} '${H(t.name)}' 근거 검색 결과입니다 (${H(t.at||'')}). 결과에서 [근거 목록 추가]를 누르면 이 중재가 추천 목록 위쪽에 표시됩니다 — 체크는 직접 하세요. <button type="button" class="iv-mini" data-act="evTargetClear">해제</button></div>`;
+}
 function ivSel(){return INTERESTS.filter(x=>IV.evidence.interests.includes(x.id))}
 function autoPICO(){
  const age=S('b.age'),sex=S('b.sex'),side=S('b.side');
@@ -1597,6 +1633,7 @@ function renderT2(){
  <h3>1. 관심 중재 (요추 추간판 탈출증)</h3><div class="iv-chips">${INTERESTS.map(x=>`<label><input type="checkbox" data-iva="evidence.interests" data-v="${x.id}">${H(x.ko)}</label>`).join('')}</div>
  <div class="iv-row"><label class="iv-chips"><label><input type="checkbox" data-iv="evidence.recent">최근 10년 논문만</label></label><button type="button" class="iv-mini" data-act="picoAuto">PICO·검색어 다시 만들기</button></div>
  <div class="iv-grid">${fTA('evidence.pico.P','P · 대상(Patient)')}${fTA('evidence.pico.I','I · 중재(Intervention)')}${fTA('evidence.pico.C','C · 비교(Comparison)')}${fTA('evidence.pico.O','O · 결과(Outcome)')}${fTA('evidence.pico.question','PICO 질문','','full')}${fTA('evidence.query','PubMed 영문 검색어(PubMed·PEDro형)','','full')}${fIN('evidence.scholarQ','Scholar형 검색어(키워드)','text','','')}${fIN('evidence.consensusQ','Consensus형 검색 질문(영어 문장)','text','','')}</div>
+ ${cardSearchBanner()}
  <h3 style="margin-top:14px">2. 검색</h3>
  <div class="iv-row"><button type="button" class="btn" data-act="search" data-kind="pubmed">PubMed 검색</button><button type="button" class="btn" data-act="search" data-kind="scholar">Scholar형 검색</button><button type="button" class="btn" data-act="search" data-kind="consensus">Consensus형 검색</button><button type="button" class="btn" data-act="search" data-kind="pedro">PEDro형 검색</button><button type="button" class="btn" data-act="kciPanel">KCI 검색·직접 등록</button></div>
  <p class="iv-note">검색 대상 근거 수준: 임상 지침 · 메타 분석 · 체계적 고찰 · RCT. 모든 검색·예비 경로에서 동일하게 선별합니다. 일반 종설·비무작위 임상시험·연구계획서는 제외합니다. 검색처별 결과를 합쳐 중복을 제거합니다. 초록 전문과 전체 한국어 번역을 모두 확인한 논문만 표시합니다. PEDro형은 PubMed 검색이며 PEDro 점수는 별도 확인합니다.</p>
@@ -2981,7 +3018,7 @@ const EV_FIELDS=[['population','연구 대상'],['intervention','중재군'],['c
 function evFromItem(it,source){return{id:uid(),source,addedAt:today(),searchDate:IV.evidence.last?.date||today(),query:IV.evidence.last?.query||'',title:it.title,authors:it.authors||[],year:it.year||'',journal:it.journal||'',design:it.design||RX,types:it.types||[],pmid:it.pmid||'',doi:it.doi||'',url:it.url||'',secs:it.secs||[],abstract:it.abstract||'',tr:it.tr||null,pmcid:it.pmcid||'',pmcStatus:it.pmcStatus||'',analysis:it.analysis||null,abstractSource:it.abstractSource||'',population:'',intervention:'',comparison:'',outcome:'',followup:'',dose:'',grade:'',gradeSrc:'',pedro:'',checked:'미확인',memo:''}}
 function evListHTML(){
  const L=IV.evidence.list;if(!L.length)return `<div class="iv-empty">근거 목록이 비어 있습니다. 검색 결과나 KCI 직접 넣기에서 [근거 목록에 추가]를 누르세요.</div>`;
- return L.map((e,i)=>`<details class="iv-card"><summary><span class="iv-num">E${i+1}</span><span class="iv-src-tag ${/예비|KCI/.test(e.source)?'fb':''}">${H(e.source)}</span>${H(firstLine(e.title,110))} <span class="iv-badge">${H(e.year||'연도 미상')}</span><span class="iv-badge info">${H(e.design||RX)}</span>${e.pedro!==''?`<span class="iv-badge ok">PEDro ${H(e.pedro)}/10</span>`:''}${e.checked&&e.checked!=='미확인'?`<span class="iv-badge ok">${H(e.checked)}</span>`:'<span class="iv-badge warn">초록·원문 미확인</span>'}</summary><div class="iv-card-body">${levelHTML(e)}
+ return L.map((e,i)=>`<details class="iv-card"><summary><span class="iv-num">E${i+1}</span><span class="iv-src-tag ${/예비|KCI/.test(e.source)?'fb':''}">${H(e.source)}</span>${e.stored?'<span class="iv-badge info" title="발표 준비 때 서지·처방을 확인해 저장한 논문입니다. 이번 실시간 검색 결과가 아닙니다.">저장된 검증 논문</span>':(/KCI/.test(e.source)?'':'<span class="iv-badge" title="이 기기에서 실시간 검색 결과로 추가한 논문입니다.">실시간 검색에서 추가</span>')}${H(firstLine(e.title,110))} <span class="iv-badge">${H(e.year||'연도 미상')}</span><span class="iv-badge info">${H(e.design||RX)}</span>${e.pedro!==''?`<span class="iv-badge ok">PEDro ${H(e.pedro)}/10</span>`:''}${e.checked&&e.checked!=='미확인'?`<span class="iv-badge ok">${H(e.checked)}</span>`:'<span class="iv-badge warn">초록·원문 미확인</span>'}</summary><div class="iv-card-body">${levelHTML(e)}
  <div class="iv-meta">${H(authorsShort(e.authors))} · <i>${H(e.journal||'학술지 미상')}</i> · ${linkHTML(e)}${e.source.startsWith('KCI')&&e.url?` · <a href="${H(e.url)}" target="_blank" rel="noopener">KCI 원문</a>`:''}<br>추가일 ${H(e.addedAt)} · 검색일 ${H(e.searchDate)}${e.query?' · 검색어 '+H(firstLine(e.query,80)):''}</div>
  <div class="iv-grid" style="margin-top:8px">${fSEL(`evidence.list.${i}.design`,'연구 설계',['','무작위 대조시험(RCT)','비무작위 대조시험','체계적 문헌고찰','메타분석','진료지침','종설(문헌고찰)','임상시험','단일군 전후 연구','관찰연구','사례 보고','기타',RX])}${fSEL(`evidence.list.${i}.checked`,'초록·원문 확인 여부',['미확인','초록만 확인','원문 확인'])}
  ${EV_FIELDS.map(([k,l])=>`<div>${fTA(`evidence.list.${i}.${k}`,l)}<p class="iv-note">${H(l)} 확인 기준: 자동 추출하지 않는 항목입니다. 빈칸은 아직 입력·검증되지 않았다는 뜻이며, 논문의 미보고를 뜻하지 않습니다. 원문 확인 후 미보고라면 확인한 절·표·쪽과 이유를 함께 적어 주세요.</p></div>`).join('')}
@@ -3155,7 +3192,13 @@ function recApplyToPopup(overlay,it){
   const frag=document.createDocumentFragment();items.forEach(x=>frag.appendChild(x));
   parent.insertBefore(frag,anchor?anchor.nextSibling:parent.firstChild);
  };
+ const st=IV.evidence.searchTarget;
+ if(st)options.forEach(label=>{label.querySelectorAll('.iv-src-badge').forEach(x=>x.remove());if(label.querySelector('input').value==='card:'+st.card){const s2=label.querySelector('.iv-target-text strong');if(s2)s2.insertAdjacentHTML('beforeend',' <span class="iv-src-badge iv-rel-badge" title="③에서 이 중재로 검색한 결과입니다">이 중재로 검색함</span>')}});
  sortGroup(box);const homes=box.querySelector('#ivHomeTargets');if(homes)sortGroup(homes);
+ // ③에서 이 중재로 검색했다면: '적합' 다음(없으면 맨 위)으로 올림 — 체크는 하지 않음
+ if(st){const me=[...box.children].find(x=>x.classList?.contains('iv-target-option')&&x.querySelector('input').value==='card:'+st.card);
+  if(me&&!recs.get('card:'+st.card)?.fit){const opts=[...box.children].filter(x=>x.classList?.contains('iv-target-option'));const lastFit=opts.filter(x=>recs.get(x.querySelector('input').value)?.fit).pop();
+   if(lastFit)lastFit.after(me);else if(opts[0]&&opts[0]!==me)opts[0].before(me)}}
  const fitN=[...recs.values()].filter(r=>r.fit).length;
  const status=overlay.querySelector('#ivRecStatus');
  if(status){
@@ -3476,7 +3519,7 @@ function renderT3(){
  ${CARD_TEXT.filter(([k])=>k!=='progress').map(([k,l])=>fTA(`program.cards.${ci}.${k}`,l,'아직 작성하지 않음 — 환자 평가·치료계획에 근거하여 작성')).join('')}${fSEL(`program.cards.${ci}.support`,'보조·감독 수준',SUPPORT)}</div>
  <h4 data-dose-heading style="margin:12px 0 4px">${doseHeading(c)}</h4><div class="iv-dosebox">${doseHTML(c,ci)}</div>
  <div data-card-progression style="margin-top:8px"${c.category==='환자 교육'?' hidden':''}>${c.category==='환자 교육'?'':progressionField(c,ci)}</div>
- <div class="iv-row"><button type="button" class="iv-mini" data-act="cardDup" data-i="${ci}">복제</button><button type="button" class="iv-mini" data-act="cardUp" data-i="${ci}">위로</button><button type="button" class="iv-mini" data-act="cardDel" data-i="${ci}" style="color:var(--warn)">삭제</button></div></div></details>`}).join(''):'<div class="iv-empty">중재 카드가 없습니다. [치료 계획(5)의 중재 불러오기] 또는 [중재 카드 추가]를 누르세요.</div>'}</div></div>`;
+ <div class="iv-row"><button type="button" class="iv-mini" data-act="cardEvSearch" data-i="${ci}" title="이 중재의 이름·방법으로 ② 근거 검색을 실행합니다">이 중재 근거 검색</button><button type="button" class="iv-mini" data-act="cardDup" data-i="${ci}">복제</button><button type="button" class="iv-mini" data-act="cardUp" data-i="${ci}">위로</button><button type="button" class="iv-mini" data-act="cardDel" data-i="${ci}" style="color:var(--warn)">삭제</button></div></div></details>`}).join(''):'<div class="iv-empty">중재 카드가 없습니다. [치료 계획(5)의 중재 불러오기] 또는 [중재 카드 추가]를 누르세요.</div>'}</div></div>`;
  fill(p);P.cards.forEach(c=>syncPaperDoses(c));scheduleMatching();
 }
 function rx(v){return String(v??'').trim()||RX}
@@ -3675,6 +3718,7 @@ function renderOutcome(){
  <div class="card"><h2>8-2 활동 상태</h2>${funRows.length?`<div class="table-wrap iv-table"><table><thead><tr><th>활동</th><th>초기 수행 수준(자동)</th><th>중간(4주)</th><th>종료(8주)</th><th>변화·비고</th></tr></thead><tbody>${funRows.map(r=>`<tr><td>${H(r.f)}</td><td>${H(r.lv)}<div class="iv-note">${H(r.note)}</div></td><td>${selHTML(`outcome.activity.f${r.i}.mid`,['미측정',...grades])}</td><td>${selHTML(`outcome.activity.f${r.i}.end`,['미측정',...grades])}</td><td><textarea data-iv="outcome.activity.f${r.i}.note"></textarea></td></tr>`).join('')}</tbody></table></div>`:'<div class="iv-empty">3-11 기능 평가에서 제한된 활동이 없습니다.</div>'}</div>
  <div class="card"><h2>8-3 단기·장기 목표 달성 여부</h2><div class="table-wrap iv-table"><table><thead><tr><th style="width:110px">목표</th><th>목표 문장(5 치료 계획)</th><th style="width:150px">달성 여부</th><th>근거</th></tr></thead><tbody>${[...G.stg.map((g,i)=>['S'+i,...g]),...G.ltg.map((g,i)=>['L'+i,...g])].map(([k,l,t])=>`<tr><td>${H(l)}</td><td style="font-weight:400">${H(t||'(5 치료 계획에 목표 없음)')}<div class="iv-note" data-hint="${k}">${H(goalHint(t))}</div></td><td>${selHTML(`outcome.goals.${k}.status`,['','달성','부분 달성','미달성','미평가'])}</td><td><textarea data-iv="outcome.goals.${k}.basis" placeholder="측정값·관찰 근거"></textarea></td></tr>`).join('')}</tbody></table></div></div>
  <div class="card"><h2>8-4 종합 해석</h2>${fTA('outcome.overall','종합 해석','통증·기능·근력 변화, 목표 달성, 남은 문제와 다음 계획(유지·종결·의뢰)')}</div>
+ ${caseSummaryHTML()}
  ${outcomeChainHTML()}
  <div class="card"><h2>8-5 작성자 및 서명</h2><div class="iv-grid">
  ${fIN('outcome.author.writtenAt','작성일시','datetime-local')}
@@ -3689,6 +3733,46 @@ function renderOutcome(){
 const selHTML=(p,o)=>`<select data-iv="${p}">${o.map(x=>`<option value="${H(x==='미측정'?'':x)}">${H(x||'선택')}</option>`).join('')}</select>`;
 function goalHint(t){if(!t)return '';const rel=IND.filter(d=>d.kw&&d.kw.test(t));if(!rel.length)return '관련 수치 지표 없음 — 관찰·문진 근거로 판단';return '관련 지표: '+rel.map(d=>{const c=calcRow(d);const cur=c.end??c.mid;return `${indName(d)} 초기 ${c.I??'미측정'} → 현재 ${cur??'미측정'}`}).join(' / ')}
 // 8단계: 저장된 ①~⑦ 데이터를 그대로 이어 중재별 연결 관계를 표시(하드코딩 없음)
+function caseSummaryHTML(){
+ const cards=IV.program.cards,E=IV.evidence.list,L=explicitLinks(),G=planGoalTexts();
+ const T=(k,n=400)=>H(firstLine(S(k)||'',n))||'<span class="iv-note">미작성</span>';
+ const sec=(t,b)=>`<h3 style="margin-top:14px">${t}</h3>${b}`;
+ const probs=rowsOf('plan.problem.',9);
+ // 논문 → 사용한 중재
+ const usedBy=pid=>Object.entries(L).filter(([t,ids])=>ids.includes(pid)).map(([t])=>{if(t==='education')return '환자 교육(④)';if(t.startsWith('card:')){const i=cards.findIndex(c=>'card:'+c.id===t);return i<0?'':'중재 '+(i+1)}const hi=IV.edu.home.findIndex(h=>homeLinkKey(h)===t);return hi<0?'':'가정운동 '+(hi+1)}).filter(Boolean);
+ const paperRows=E.map((e,i)=>{const u=usedBy(e.id);const id=e.doi?`DOI <a href="https://doi.org/${H(e.doi)}" target="_blank" rel="noopener">${H(e.doi)}</a>`:e.pmcid?`${H(e.pmcid)} (DOI 없음/미확인)`:e.pmid?`PMID ${H(e.pmid)} (DOI 미확인)`:'<span class="iv-note">식별자 없음</span>';
+  const link=e.pmcid?`<a href="https://pmc.ncbi.nlm.nih.gov/articles/${H(e.pmcid)}/" target="_blank" rel="noopener">PMC</a>`:e.pmid?`<a href="https://pubmed.ncbi.nlm.nih.gov/${H(e.pmid)}/" target="_blank" rel="noopener">PubMed</a>`:e.url?`<a href="${H(e.url)}" target="_blank" rel="noopener">링크</a>`:'';
+  return `<tr><td>E${i+1}</td><td>${H(authorsShort(e.authors))} ${H(e.year)}<div class="iv-note">${H(firstLine(e.title,90))}</div></td><td>${H(e.design||'')}</td><td>${id}${link?' · '+link:''}</td><td>${u.length?u.map(H).join(', '):'<span class="iv-note">중재 연결 없음(배경 근거)</span>'}</td><td><span class="iv-note">${H(e.stored?'저장된 검증 논문':/KCI/.test(e.source)?'KCI 직접 입력':'실시간 검색에서 추가')} · ${H(e.checked||'미확인')}</span></td></tr>`}).join('');
+ const fittRows=cards.map((c,i)=>{const ids=L['card:'+c.id]||[];const pp=doseText(c,'paper');const st=doseText(c,'student');
+  return `<tr><td><b>${i+1}. ${H(c.name)}</b><div class="iv-note">${ids.length?ids.map(pid=>{const e=E.find(x=>x.id===pid);return e?H(((e.authors||[])[0]||'').split(' ')[0]+' '+e.year):''}).filter(Boolean).join(', '):'연결 논문 없음 — 근거 한계'}</div></td><td style="font-weight:400">${H(firstLine(pp,260))||'<span class="iv-note">논문 처방 수치 없음/미확인</span>'}</td><td style="font-weight:400">${H(firstLine(st,260))||'-'}</td><td style="font-weight:400">${H(firstLine(c.diff||'',260))||'-'}</td></tr>`}).join('');
+ const home=IV.edu.home.map((h,i)=>`<li>${H(h.name||'가정운동 '+(i+1))} — ${H(h.reps||'')} ${H(h.freq||'')}</li>`).join('');
+ const eduTopics=EDU.filter(([k])=>String(IV.edu.f?.[k]||'').trim()).map(([k,l])=>H(l)).join(' · ');
+ const ss=IV.sessions,pre=ss.map(x=>parseFloat(x.prePain)).filter(x=>!isNaN(x));
+ const flares=ss.filter((x,i)=>i&&parseFloat(x.prePain)>parseFloat(ss[i-1].prePain)).map(x=>x.no+'회기('+H(x.date)+') 중재 전 NRS '+H(x.prePain));
+ const adv=ss.filter(x=>x.adverse&&x.adverse!=='없음').map(x=>x.no+'회기: '+H(firstLine(x.adverse,60)));
+ const decs=IV.review.decisions.map(d=>`<li>${H(d.date)} <b>${H(d.choice)}</b> — ${H(firstLine(d.reason,140))}</li>`).join('');
+ const indRows=IND.map(d=>{const c=calcRow(d);if(c.I==null&&c.end==null)return '';return `<tr><td>${H(indName(d))}</td><td>${c.I??'미측정'}</td><td>${c.mid??'미측정'}</td><td>${c.end??'미측정'}</td><td>${c.ltg??'-'}</td></tr>`}).join('');
+ const gl=[...G.stg.map((g,i)=>['S'+i,...g]),...G.ltg.map((g,i)=>['L'+i,...g])].filter(([,,t])=>String(t||'').trim());
+ const goalRows=gl.map(([k,l,t])=>{const g=IV.outcome.goals[k]||{};return `<tr><td>${H(l)}</td><td style="font-weight:400">${H(firstLine(t,120))}</td><td>${H(g.status||'미평가')}</td></tr>`}).join('');
+ const gk=id=>(id[0]==='S'?'S':'L')+(Number(id.slice(1))-1);
+ const effective=cards.filter(c=>(c.goals||[]).length&&(c.goals||[]).every(id=>IV.outcome.goals[gk(id)]?.status==='달성')).map(c=>H(c.name));
+ const remaining=gl.filter(([k])=>IV.outcome.goals[k]?.status&&IV.outcome.goals[k].status!=='달성').map(([k,l])=>`${H(l)}: ${H(IV.outcome.goals[k].status)} — ${H(firstLine(IV.outcome.goals[k].basis||'',100))}`);
+ return `<div class="card" id="ivCaseSummary"><h2>8-0 증례 종합 요약 <span class="iv-badge info">①~⑦ 저장 데이터로 자동 생성</span></h2><p class="hint">이 요약은 입력·저장된 내용을 모아 보여 줄 뿐 새 내용을 만들지 않습니다. 값을 고치려면 해당 단계에서 수정하세요. '연결된 목표가 모두 달성된 중재'는 목표와의 연결일 뿐 효과의 인과를 증명하지 않습니다.</p>
+ ${sec('1. 초기 상태',`<p>${H(S('b.age'))}세 ${H(S('b.sex'))} · ${T('b.dx',160)}</p><p class="iv-note">${T('out.summary',400)}</p>`)}
+ ${sec('2. 문제 목록',probs.length?'<ol>'+probs.map(t=>'<li>'+H(firstLine(t,140))+'</li>').join('')+'</ol>':'<span class="iv-note">미작성</span>')}
+ ${sec('3. 임상적 판단·예후',`<p><b>물리치료 진단</b> ${T('dx.pt',300)}</p><p><b>임상 인상</b> ${T('dx.impression',300)}</p><p><b>예후</b> ${T('prognosis.summary',300)}</p>`)}
+ ${sec('4. 목표와 달성',goalRows?`<div class="table-wrap iv-table"><table><thead><tr><th>목표</th><th>내용</th><th>결과</th></tr></thead><tbody>${goalRows}</tbody></table></div>`:'<span class="iv-note">목표 미작성</span>')}
+ ${sec('5. 사용한 전체 논문 ('+E.length+'편)',E.length?`<div class="table-wrap iv-table"><table><thead><tr><th>#</th><th>논문</th><th>설계</th><th>DOI·링크</th><th>사용한 중재</th><th>출처·확인</th></tr></thead><tbody>${paperRows}</tbody></table></div>`:'<span class="iv-note">근거 목록 없음</span>')}
+ ${sec('6. 중재별 논문 FITT-VP와 환자 FITT-VP',cards.length?`<div class="table-wrap iv-table"><table><thead><tr><th>중재·근거</th><th>논문에서 확인한 처방</th><th>환자 맞춤 처방</th><th>차이와 이유</th></tr></thead><tbody>${fittRows}</tbody></table></div>`:'<span class="iv-note">중재 없음</span>')}
+ ${sec('7. 교육·가정운동',`<p><b>교육 주제</b> ${eduTopics||'<span class="iv-note">미작성</span>'}</p>${home?'<ul>'+home+'</ul>':'<p class="iv-note">가정운동 없음</p>'}`)}
+ ${sec('8. 회기 경과',ss.length?`<p>총 ${ss.length}회기${pre.length?` · 중재 전 NRS ${pre[0]}→${pre[pre.length-1]} (범위 ${Math.min(...pre)}~${Math.max(...pre)})`:''}</p>${flares.length?'<p><b>통증 증가 회기</b> '+flares.join(', ')+'</p>':''}${adv.length?'<p><b>이상 반응</b> '+adv.join(' · ')+'</p>':''}`:'<span class="iv-note">회기 기록 없음</span>')}
+ ${sec('9. 프로그램 수정',decs?'<ul>'+decs+'</ul>':'<span class="iv-note">수정 기록 없음</span>')}
+ ${sec('10. 초기·최종 비교',indRows?`<div class="table-wrap iv-table"><table><thead><tr><th>지표</th><th>초기</th><th>중간</th><th>종료</th><th>장기 목표</th></tr></thead><tbody>${indRows}</tbody></table></div>`:'<span class="iv-note">측정값 없음</span>')}
+ ${sec('11. 연결된 목표가 모두 달성된 중재',effective.length?effective.join(' · '):'<span class="iv-note">해당 없음 또는 미평가</span>')}
+ ${sec('12. 남은 문제',remaining.length?'<ul>'+remaining.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<span class="iv-note">미달성 목표 없음 또는 미평가</span>')}
+ ${sec('13. 종합 의견·향후 계획',`<p style="white-space:pre-wrap">${H(IV.outcome.overall||'')||'<span class="iv-note">⑧ 종합 의견 미작성</span>'}</p>`)}
+ </div>`;
+}
 function outcomeChainHTML(){
  const cards=IV.program.cards;if(!cards.length)return '';
  const probs=rowsOf('plan.problem.',9),gl=goalOptions(),L=explicitLinks(),meta=IV.evidenceLinkMeta||{};
@@ -3807,6 +3891,8 @@ async function onClick(e){
  case 'cardAdd':P.cards.push(newCard());persist();renderT3();break;
  case 'cardDel':if(confirm('이 중재 카드를 삭제할까요?')){P.cards.splice(i,1);persist();renderT3()}break;
  case 'cardDup':{const c=clone(P.cards[i]);c.id=uid();c.name+=' (복제)';c.fromPlan=null;P.cards.splice(i+1,0,c);persist();renderT3();break}
+ case 'cardEvSearch':cardEvidenceSearch(i);break;
+ case 'evTargetClear':IV.evidence.searchTarget=null;persist();renderT2();break;
  case 'cardUp':if(i>0){[P.cards[i-1],P.cards[i]]=[P.cards[i],P.cards[i-1]];persist();renderT3()}break;
  case 'cardReviewed':P.cards[i].srcHash=srcHash();P.cards[i].reviewedAt=today();persist();renderT3();updateFlags();break;
  case 'printPlan':printPlan();break;
@@ -3916,6 +4002,7 @@ const DEMO_PROG_ADD={
  'prognosis.summary':'\n\n[보완 · 발표용 해석]\n· 통증: 반복 폄에서 중심화 경향이 있어 2~4주 안에 통증 감소를 기대할 수 있으나, 장시간 앉기·굽힘 부하가 겹치면 일시적 악화가 있을 수 있다.\n· 관절가동범위·신경 긴장: 굽힘 35°·SLR 45°는 신경 긴장 감소와 함께 4~8주에 걸쳐 개선될 가능성이 있다.\n· 근력: L5 근력은 4등급으로 보존되어 있어 회복 가능성이 있으나 신경 회복 속도에 따라 8주 이후까지 일부가 남을 수 있다.\n· 기능·업무 복귀: 보행·기본 일상이 독립이라 일상 복귀는 빠를 것으로 보이나, 하루 8~10시간 앉는 업무의 완전한 복귀(60분 연속 앉기)는 8주 안에 다 이루지 못할 수도 있다.\n· 재발 위험: 1년 전 허리뼈 염좌 병력, 평일 낮은 활동량과 주말 고중량 집중 운동 패턴으로 재발 위험은 중간 이상으로 판단한다.\n· 치료 참여: 운동 동기와 목표가 분명해 순응도는 높을 것으로 예상하지만, 업무 마감 시기에 가정운동 수행이 줄 수 있어 일지로 확인한다.\n· 지속 관리: 종료 후에도 가정운동과 업무 중 자세 변경을 유지하고, 신경학적 변화가 생기면 즉시 재평가가 필요하다.\n· 근거: 2021 JOSPT 요통 임상진료지침(운동·교육 권고), 신경가동술 메타분석(Lin 2023)과 이 환자의 평가 결과를 함께 고려함. 회복 시점은 추정이며 보장하지 않는다.'
 };
 /* 실제 논문(서지 정보는 PubMed·PMC·PEDro·학술지에서 확인) */
+const ORIG3='③ 중재 근거 검색으로 찾은 실제 논문 · 발표 준비 때 서지·처방 확인 후 저장(실시간 검색 결과 아님)';
 const DEMO_PAPERS=[
  {key:'cpg',title:'Interventions for the Management of Acute and Chronic Low Back Pain: Revision 2021',authors:['George SZ','Fritz JM','Silfies SP','Schneider MJ','Beneciuk JM','Lentz TA','Gilliam JR','Hendren S','Norman KS'],year:'2021',journal:'Journal of Orthopaedic & Sports Physical Therapy 51(11):CPG1-CPG60',doi:'10.2519/jospt.2021.0304',pmid:'34719942',pmcid:'PMC10508241',design:'임상진료지침',
   population:'급성·만성 요통 성인(다리 통증 동반 포함)',intervention:'물리치료사가 시행하는 운동(체간 근육 활성화 포함)·도수치료·교육 등 비약물 중재',comparison:'중재별 근거 등급(A·B·C)으로 권고',outcome:'통증·기능장애',followup:'해당 없음(지침)',dose:'지침은 중재별 운동 처방 수치(빈도·강도·세트)를 제시하지 않음 — 처방 수치 미확인',grade:'임상진료지침',gradeSrc:'APTA Academy of Orthopaedic Physical Therapy',pedro:'',checked:'서지·권고 요약 확인(원문 PDF 학회 공개)',
@@ -3931,14 +4018,29 @@ const DEMO_PAPERS=[
   memo:'[연구 목적] 슬라이더·텐셔너 운동의 단기 효과\n[주요 결과] 두 운동군 모두 대조군보다 통증·ROM 개선, 슬라이더와 텐셔너 간 차이는 없음\n[한계] 무작위 배정이 아님, 2주 단기, 운동·감각 결손 환자 제외\n[환자 적용 근거] 10회×2세트·2분 휴식의 신경가동 운동 처방 근거, 텐셔너로 진행하는 근거\n[환자와 차이] 이 환자는 L5 감각·근력 저하가 있어(연구 제외 기준) 반응을 더 보수적으로 확인'},
  {key:'sym',title:'The efficacy of systematic active conservative treatment for patients with severe sciatica: a single-blind, randomized, clinical, controlled trial',authors:['Albert HB','Manniche C'],year:'2012',journal:'Spine 37(7):531-542',doi:'10.1097/BRS.0b013e31821ace7f',pmid:'',pmcid:'',design:'단일 눈가림 무작위 대조시험',
   population:'중증 좌골신경통 환자 181명',intervention:'증상 반응에 따라 방향을 정하는 운동(symptom-guided exercises) + 정보 제공 + 활동 유지 조언',comparison:'가짜(sham) 운동 + 정보 + 활동 유지 조언',outcome:'전반적 평가, 기능, 통증, 직업 상태, 임상 소견',followup:'치료 종료 후 및 1년',dose:'운동 처방 수치는 원문에서 확인하지 못함 — 미확인',grade:'RCT',gradeSrc:'',pedro:'',checked:'서지·초록 요약 확인(원문 미확인)',
-  memo:'[연구 목적] 중증 좌골신경통에서 능동적 보존 치료의 효과\n[주요 결과] 증상 반응 기반 운동군이 대부분의 결과에서 가짜 운동군보다 우수\n[한계] 원문 처방 수치 미확인, 덴마크 단일 지역 연구\n[환자 적용 근거] 반복 움직임에서 중심화하는 방향으로 운동을 선택하는 방향 선호 운동의 근거\n[환자와 차이] 수술 적응 수준의 중증 환자를 포함 — 이 환자는 진행성 결손이 없는 경도~중등도'}
+  memo:'[연구 목적] 중증 좌골신경통에서 능동적 보존 치료의 효과\n[주요 결과] 증상 반응 기반 운동군이 대부분의 결과에서 가짜 운동군보다 우수\n[한계] 원문 처방 수치 미확인, 덴마크 단일 지역 연구\n[환자 적용 근거] 반복 움직임에서 중심화하는 방향으로 운동을 선택하는 방향 선호 운동의 근거\n[환자와 차이] 수술 적응 수준의 중증 환자를 포함 — 이 환자는 진행성 결손이 없는 경도~중등도'},
+ {key:'long2004',origin:ORIG3,title:'Does it matter which exercise? A randomized control trial of exercise for low back pain',authors:['Long A','Donelson R','Fung T'],year:'2004',journal:'Spine 29(23):2593-2602',doi:'10.1097/01.brs.0000146464.23007.2a',pmid:'15564907',pmcid:'',design:'다기관 무작위 대조시험',
+  population:'급성·아급성·만성 요통 312명(요통만 또는 좌골신경통 포함), 표준화된 기계적 평가에서 방향 선호(DP)가 확인된 환자만 무작위 배정',intervention:'방향 선호와 일치하는 방향 운동(matched)',comparison:'반대 방향 운동, 방향 없는 운동',outcome:'통증, 약물 사용, 기능장애 등',followup:'2주',dose:'2시간마다 운동하도록 권고 + 가정운동·순응 기록(Cochrane CD009790 연구특성 표에 정리된 처방) — 반복 횟수·세트는 원문 미확인',grade:'RCT',gradeSrc:'',pedro:'',checked:'서지·초록 확인(PubMed), 처방은 Cochrane 리뷰 연구특성 표로 확인 · PMCID 없음(원문 직접 분석 불가)',
+  memo:'[연구 목적] 방향 선호로 나눈 하위군이 운동 처방에 따라 다르게 반응하는지 확인\n[주요 결과] 방향 선호와 일치하는 운동군이 통증·약물 사용을 빠르게 줄이고 모든 결과에서 우수\n[한계] 추적 2주로 짧음, PMCID가 없어 앱에서 원문 FITT 자동 분석 불가\n[환자 적용 근거] 반복 폄에서 중심화되는(방향 선호 있음) 이 환자에게 폄 방향 운동을 고르는 근거, 2시간마다 시행 빈도의 근거\n[환자와 차이] 좌골신경통 포함이지만 신경학적 결손 유무로 나누지 않음 — 이 환자는 L5 경도 결손이 있어 매 회기 신경학적 확인'},
+ {key:'ye2015',origin:ORIG3,title:'Comparison of lumbar spine stabilization exercise versus general exercise in young male patients with lumbar disc herniation after 1 year of follow-up',authors:['Ye C','Ren J','Zhang J','Wang C','Liu Z','Li F','Sun T'],year:'2015',journal:'International Journal of Clinical and Experimental Medicine 8(6):9869-9875',doi:'',pmid:'26309670',pmcid:'PMC4538120',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4538120/',design:'비교 임상연구(2군)',
+  population:'요추 추간판 탈출증으로 진단된 20~29세 남성 63명(LSSE 30, GE 33)',intervention:'요추 안정화 운동(LSSE) 단계별 프로그램',comparison:'일반 운동(GE: 사지·척추 스트레칭, 복부 굽힘근·허리 폄근 강화)',outcome:'허리·다리 통증(VAS), 기능(ODI)',followup:'운동 후 3개월·1년',dose:'원문 Methods(Procedures and interventions, pp.9870-9871) 확인: 주 3회 × 12주, 회기 45분(10분 조깅 준비운동 포함); 첫 달 주 2회·이후 주 1회 이상 감독; 단계: 다열근·배가로근 등척성 → 컬업·골반 브릿지·사이드 브릿지·네발 팔다리 들기·엎드려 플랭크 → 공·폼롤 위 동적 안정화 → 일상·업무 동작 통합. 세트·반복·유지 시간은 보고 없음. 두 군 모두 첫 주 저출력 레이저(운동 아님)',grade:'비교 임상시험',gradeSrc:'',pedro:'',checked:'원문 확인(출판사 PDF) · DOI 표기 없음(PMID·PMCID로 확인)',
+  memo:'[연구 목적] 젊은 남성 디스크 탈출증 환자에서 안정화 운동과 일반 운동 비교\n[주요 결과] 3개월에는 두 군 차이 없음, 1년에는 안정화 운동군이 허리 통증·ODI에서 더 좋았음(다리 통증은 차이 없음)\n[한계] 남성 군 병원 단일 기관, 세트·반복 수치 미보고, 첫 주 레이저 병행\n[환자 적용 근거] 27세 남성인 이 환자와 연령·성별이 가깝고 단계별 안정화 운동 구성의 근거\n[환자와 차이] 12주 프로그램이며 이 환자 계획은 8주, 처방 수치가 없어 반복·유지 시간은 임상 판단'},
+ {key:'fernandez2015',origin:ORIG3,title:'Advice to Stay Active or Structured Exercise in the Management of Sciatica: A Systematic Review and Meta-analysis',authors:['Fernandez M','Hartvigsen J','Ferreira ML','Refshauge KM','Machado AF','Lemes ÍR','Maher CG','Ferreira PH'],year:'2015',journal:'Spine 40(18):1457-1466',doi:'10.1097/BRS.0000000000001036',pmid:'26165218',pmcid:'',design:'체계적 문헌고찰·메타분석',
+  population:'좌골신경통 환자 대상 무작위 대조시험(메타분석 5편)',intervention:'감독하 구조화 운동',comparison:'활동 유지 조언',outcome:'다리 통증, 기능장애',followup:'단기·중기·장기',dose:'포함 연구마다 처방이 달라 단일 처방 수치 없음 — 미확인',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인(원문 미확인)',
+  memo:'[연구 목적] 좌골신경통에서 활동 유지 조언과 구조화 운동 비교\n[주요 결과] 단기 다리 통증은 운동이 조언보다 조금 더 줄였고 기능장애는 차이 없음\n[한계] 포함 연구 수가 적고 근거 수준이 낮음\n[환자 적용 근거] 교육(활동 유지 조언)만 하지 않고 운동과 함께 제공하는 근거\n[환자와 차이] 다양한 좌골신경통 환자 — 이 환자 고유 특성(업무·운동 습관)은 반영되지 않음'},
+ {key:'bg2018',origin:ORIG3,title:'Reducing sedentary behaviour to decrease chronic low back pain: the stand back randomised trial',authors:['Barone Gibbs B','Hergenroeder AL','Perdomo SJ','Kowalsky RJ','Delitto A','Jakicic JM'],year:'2018',journal:'Occupational and Environmental Medicine 75(5):321-327',doi:'10.1136/oemed-2017-104732',pmid:'29330230',pmcid:'PMC8283944',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8283944/',design:'무작위 대조시험(예비 규모)',
+  population:'책상 업무(주 20시간 이상) 만성 요통 성인 27명(ODI 10% 초과) — 신경뿌리병증은 선정 기준에 없음',intervention:'앉는 시간 줄이기 다요소 중재: 행동 상담, 좌식·입식 책상 부착물, 손목 활동 알림 기기, 통증 인지행동치료',comparison:'중재 없음',outcome:'앉는 시간, ODI(주요), 통증',followup:'3·6개월',dose:'원문 Methods(Intervention) 확인: 하루 2시간 이상(최대 4시간) 서기, 약 30분마다 자세 변경, 30분 움직임 없으면 손목 기기 진동 알림, 2~3분 걷기 휴식 권장, 첫 대면 75~90분 + 월 1회 전화 상담(10~15분) × 6개월',grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(PMC)',
+  memo:'[연구 목적] 책상 업무 만성 요통 환자에서 앉는 시간 줄이기 중재의 효과\n[주요 결과] 업무 중 앉는 시간 감소, ODI가 대조군보다 의미 있게 개선, 통증은 유의한 차이 없음\n[한계] 27명 소규모, 자가 보고, 구성 요소별 효과 분리 불가\n[환자 적용 근거] 하루 8~10시간 앉는 이 환자의 업무환경 조정·자세 변경 간격의 간접 근거\n[환자와 차이] 간접 근거: 대상은 만성 비특이적 요통이고 신경뿌리병증 환자로 한정하지 않음, 6개월 중재'},
+ {key:'dove2023',origin:ORIG3,title:'How effective are physiotherapy interventions in treating people with sciatica? A systematic review and meta-analysis',authors:['Dove L','Jones G','Kelsey LA','Cairns MC','Schmid AB'],year:'2023',journal:'European Spine Journal 32(2):517-533',doi:'10.1007/s00586-022-07356-y',pmid:'',pmcid:'PMC9925551',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9925551/',design:'체계적 문헌고찰·메타분석',
+  population:'임상 또는 영상으로 진단된 좌골신경통 환자(18편, 2699명)',intervention:'물리치료 중재(운동·도수치료 등)',comparison:'대조 중재',outcome:'통증, 기능장애',followup:'단기·중기·장기',dose:'단일 처방 수치 없음 — 해당 없음',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인',
+  memo:'[연구 목적] 좌골신경통에서 물리치료 중재의 효과 종합\n[주요 결과] 통증에서 대조 중재와 뚜렷한 차이가 없었고, 최소 중재와 비교한 하위분석에서만 장기 통증에 유리\n[한계] 모든 포함 연구가 높거나 불분명한 비뚤림 위험, 이질성 큼\n[환자 적용 근거] 특정 중재에 연결하지 않고, 물리치료 효과의 불확실성을 설명하는 배경 근거로만 사용\n[환자와 차이] 해당 없음(중재 연결 안 함)'}
 ];
 const P=(paper,student)=>({paper,student,manualPaper:!!paper});
 const S_=student=>({paper:'',student});
 const DEMO_CARDS=[
- {key:'dp',name:'방향 선호 운동(반복 폄·엎드려 팔 펴기)',category:'운동치료',problems:[0,2,1],goals:['S1','S2','L1'],support:'구두 지시',papers:['sym','cpg'],
+ {key:'dp',name:'방향 선호 운동(반복 폄·엎드려 팔 펴기)',category:'운동치료',problems:[0,2,1],goals:['S1','S2','L1'],support:'구두 지시',papers:['long2004','sym','cpg'],
   purpose:'반복 폄으로 다리 증상을 허리 쪽으로 모아(중심화) 통증과 방사 증상을 줄인다.',
-  reason:'검사에서 반복 폄 시 다리 증상이 허리 쪽으로 모이는 중심화 경향이 확인되었고 굽힘에서 악화함. 증상 반응에 따라 방향을 정하는 운동의 근거(Albert & Manniche 2012).',
+  reason:'검사에서 반복 폄 시 다리 증상이 허리 쪽으로 모이는 중심화 경향이 확인되었고 굽힘에서 악화함. 방향 선호와 일치하는 운동이 반대·무방향 운동보다 좋았다는 RCT(Long 2004)와 증상 반응 기반 운동 RCT(Albert & Manniche 2012)가 근거.',
   diff:'근거 연구는 수술 적응 수준의 중증 좌골신경통을 포함 — 이 환자는 진행성 결손이 없어 같은 원리를 더 낮은 부담으로 적용.',
   position:'엎드린 자세에서 시작(통증이 심하면 팔꿈치 받친 자세), 업무 중에는 선 자세 허리 폄으로 대체. 적용 부위: 허리뼈(L4-5).',
   method:'엎드려 팔을 펴 상체를 들어 허리를 펴고 1~2초 뒤 내려옴. 매 세트 후 다리 증상 위치를 확인하여 중심화되면 계속, 말초화되면 중단.',
@@ -3946,7 +4048,7 @@ const DEMO_CARDS=[
   progress:'중심화 유지·NRS 감소 시 업무 중 선 자세 폄(2시간마다)으로 확장, 4주 이후 증상 있을 때만 사용(자가관리).',
   stop:'말초화가 2회 이상 반복, 새 근력 저하·감각 저하 범위 확대, 대소변·회음부 증상 → 중단하고 의학적 재평가 의뢰.',
   reeval:'매 회기 시행 전후 NRS·증상 위치, 2·4주 허리 굽힘 AROM·SLR.',
-  dose:{freq:P('미확인(논문 처방 수치 확인 못함)','매일 2~3시간마다(업무 중 포함)'),intensity:S_('다리 증상이 중심화되는 범위까지, 허리 중앙 통증 NRS 4 이하'),time:S_('1회 2~3분'),type:P('증상 반응 기반 운동(Albert & Manniche 2012)','엎드려 팔 펴기(press-up) → 선 자세 허리 폄'),volume:S_('10회×1세트를 하루 6~8번'),reps:S_('10회'),sets:S_('1세트'),hold:S_('끝 범위 1~2초'),rest:S_('세트 사이 증상 확인 30초'),period:S_('1~4주 집중, 이후 증상 시 사용')}},
+  dose:{freq:P('2시간마다 운동 권고(Long 2004 — Cochrane CD009790 연구특성 표)','매일 2~3시간마다(업무 중 포함) — 초기 통증으로 논문보다 간격을 약간 넓게 허용'),intensity:S_('다리 증상이 중심화되는 범위까지, 허리 중앙 통증 NRS 4 이하'),time:S_('1회 2~3분'),type:P('방향 선호와 일치하는 끝 범위 반복 운동(Long 2004), 증상 반응 기반 운동(Albert & Manniche 2012)','엎드려 팔 펴기(press-up) → 선 자세 허리 폄'),volume:S_('10회×1세트를 하루 6~8번'),reps:S_('10회'),sets:S_('1세트'),hold:S_('끝 범위 1~2초'),rest:S_('세트 사이 증상 확인 30초'),period:S_('1~4주 집중, 이후 증상 시 사용')}},
  {key:'slider',name:'좌골신경 슬라이더 운동(슬럼프 앉은 자세)',category:'신경가동술',problems:[2,4,5],goals:['S2','L3'],support:'시범 후 감독',papers:['sst','alshami','nm-ma'],
   purpose:'신경 긴장·민감도를 낮추고 SLR 범위와 다리 증상을 개선한다.',
   reason:'우측 SLR 45°·슬럼프·브라가드·활줄징후 양성으로 신경 긴장이 확인됨. 신경가동술 메타분석(Lin 2023)과 슬라이더 RCT(Shaheen 2025), 대조시험(Alshami 2021) 근거.',
@@ -3958,20 +4060,20 @@ const DEMO_CARDS=[
   stop:'운동 중 다리 증상이 말초화되거나 새 근력 저하가 나타나면 중단하고 재평가.',
   reeval:'매 회기 SLR 증상 시작 각도, 2·4·8주 SLR·슬럼프·L5 근력·감각.',
   dose:{freq:P('주 3회 × 4주(Shaheen 2025); 주 3회 × 2주(Alshami 2021)','치료실 주 2회 + 집에서 매일 1회'),intensity:P('견딜 수 있는 통증 범위(Alshami 2021)','익숙한 당김이 가볍게 느껴지는 범위, 저림 증가 없음'),time:S_('5분'),type:P('좌골신경 슬라이더(슬럼프 자세)','슬럼프 앉은 자세 슬라이더'),volume:P('회기당 5세트 10·15·20·25·30회(Shaheen 2025); 10회×2세트(Alshami 2021)','10회×2세트로 시작(대상·경과 차이로 Shaheen 처방보다 낮춤)'),technique:P('슬라이더(양 끝 번갈아 움직임)','슬라이더'),position:P('슬럼프 자세 > 바로 누운 자세(Shaheen 2025)','슬럼프 앉은 자세'),reps:P('세트별 10~30회 / 10회','10회'),sets:P('5세트 / 2세트','2세트'),period:P('4주 / 2주','8주(4주 후 재평가)')}},
- {key:'stab',name:'몸통 안정화·운동조절 운동',category:'운동치료',problems:[1,3],goals:['S3','L4'],support:'시범 후 감독',papers:['cpg'],
+ {key:'stab',name:'몸통 안정화·운동조절 운동',category:'운동치료',problems:[1,3],goals:['S3','L4'],support:'시범 후 감독',papers:['ye2015','cpg'],
   purpose:'허리 굽힘 부하를 줄이는 몸통 조절을 익히고 환자 목표인 코어 안정화 루틴을 만든다.',
-  reason:'코어·둔근 운동조절 저하와 환자 목표(코어 안정화 습득). 지침(George 2021)은 급성 요통에 체간 근육 활성화를 포함한 운동 훈련을 권고.',
-  diff:'지침은 다양한 요통 집단 대상이며 처방 수치를 제시하지 않음 → 증상 반응에 따라 개별 처방.',
+  reason:'코어·둔근 운동조절 저하와 환자 목표(코어 안정화 습득). 디스크 탈출증 젊은 남성에서 단계별 안정화 운동이 1년 뒤 허리 통증·ODI에서 일반 운동보다 좋았던 연구(Ye 2015)와 체간 근육 활성화 운동을 권고하는 지침(George 2021).',
+  diff:'Ye 2015는 20~29세 남성(이 환자 27세 남성과 비슷), 12주·주 3회·45분이며 첫 주 레이저 병행 — 세트·반복·유지 시간이 보고되지 않아 이 수치는 임상 판단으로 정함. 이 환자는 8주 계획이고 급성기(발병 2주)라 회기 시간을 10~15분으로 줄여 시작.',
   position:'바로 누운 자세(복부 드로잉인) → 네발 기기(버드독) → 플랭크 변형. 적용 부위: 몸통·골반.',
   method:'숨을 편하게 쉬며 배를 가볍게 당긴 상태를 유지하고 허리 중립을 지키며 팔·다리를 움직임. 거울·촉진으로 허리 과신전·골반 흔들림 피드백.',
   equip:'매트, 거울',caution:'주의: 허리 굽힘·비틀기가 큰 운동(윗몸일으키기 등)은 초기 제외. 숨 참기 금지.',
   progress:'자세 유지 정확도 5회 중 4회 이상이면 유지 시간·난이도 증가(버드독 → 플랭크 → 사이드 플랭크).',
   stop:'운동 중 다리 저림 증가·말초화.',reeval:'매 회기 수행 정확도, 2·4·8주 운동 수행 관찰·PSFS 3.',
-  dose:{freq:P('지침에 수치 없음 — 미확인','주 3회(치료실 2 + 집 1)'),intensity:S_('자세 유지 가능한 강도, 운동자각도 4~5/10'),time:S_('10~15분'),type:S_('복부 드로잉인, 버드독, 옆으로 누운 브릿지'),volume:S_('운동별 10회×2세트'),reps:S_('10회'),sets:S_('2세트'),hold:S_('5~10초'),rest:S_('세트 간 30~60초'),period:S_('8주')}},
+  dose:{freq:P('주 3회 × 12주(Ye 2015, Methods)','주 3회(치료실 2 + 집 1) × 8주'),intensity:S_('자세 유지 가능한 강도, 운동자각도 4~5/10'),time:P('회기 45분, 10분 조깅 준비운동 포함(Ye 2015)','10~15분(급성기·다른 중재와 함께 시행)'),type:P('다열근·배가로근 등척성 → 컬업·골반 브릿지·사이드 브릿지·네발 팔다리 들기·플랭크 → 공·폼롤 동적 안정화 → 일상·업무 동작 통합(Ye 2015)','복부 드로잉인, 버드독, 옆으로 누운 브릿지 → 플랭크(논문 단계 중 앞 두 단계부터)'),volume:P('세트·반복·유지 시간 보고 없음(Ye 2015) — 미확인','운동별 10회×2세트'),reps:S_('10회'),sets:S_('2세트'),hold:S_('5~10초'),rest:S_('세트 간 30~60초'),period:S_('8주')}},
  {key:'str',name:'우측 하지 근력 강화(발등굽힘·엄지폄·엉덩관절 벌림)',category:'운동치료',problems:[3],goals:['S3','L3'],support:'구두 지시',papers:[],
   purpose:'우측 L5 지배 근육의 근력 저하(MMT 4)를 회복한다.',
   reason:'앞정강근·긴엄지폄근·중간볼기근 MMT 4(L5). 진행 여부를 관찰하며 저부하 저항운동으로 회복을 돕는다.',
-  diff:'직접 연결된 논문 없음 — 일반적인 근력 강화 원칙과 환자 반응에 근거한 처방(논문 근거 아님).',
+  diff:'근거 한계: ③ 중재 근거 검색(근력 강화 + 좌골신경통·신경뿌리병증)에서 L5 근력 저하 환자에게 이 운동을 처방한 직접 근거 논문을 찾지 못해 연결하지 않음. 일반적인 근력 강화 원칙과 환자 반응에 근거한 임상 판단(논문 근거 아님).',
   position:'앉은 자세(발등굽힘·엄지폄, 탄력밴드), 옆으로 누운 자세(엉덩관절 벌림).',
   method:'탄력밴드로 천천히 당기고(2초) 천천히 돌아옴(3초). 엉덩관절 벌림 시 골반 뒤로 돌지 않게 유지.',
   equip:'탄력밴드(노란색→빨간색)',caution:'주의: 근력이 오히려 떨어지면(MMT 하락·발 끌림) 즉시 의뢰.',
@@ -3981,28 +4083,28 @@ const DEMO_CARDS=[
  {key:'func',name:'힙힌지·일상동작 과제 훈련(세수·양말 신기·물건 들기)',category:'기능·과제 훈련',problems:[6,1],goals:['S4','L1','L4'],support:'시범 후 감독',papers:['cpg'],
   purpose:'허리 굽힘 대신 엉덩관절을 접는 동작으로 일상 동작 시 통증을 줄이고, 단계적으로 들기·웨이트 트레이닝에 복귀한다.',
   reason:'세수·양말 신기 시 NRS 8, 굽힘에서 악화, 환자의 웨이트 트레이닝 복귀 목표.',
-  diff:'직접적인 처방 수치가 있는 논문 없음 — 과제 특이적 훈련 원칙에 따라 개별 처방.',
+  diff:'근거 한계: 이 과제 훈련만 다룬 직접 근거 논문을 찾지 못함(Ye 2015의 마지막 단계가 일상·업무 동작 통합이지만 별도 처방 수치 없음). 과제 특이적 훈련 원칙에 따라 개별 처방(임상 판단).',
   position:'선 자세(막대기를 등에 대고 힙힌지), 세면대 앞, 의자에 앉아 양말 신기(다리 꼬기).',
   method:'막대기 3점 접촉(머리·등·엉덩이)을 유지하며 엉덩관절을 접음 → 세면대 동작 → 바닥 물건 들기 → 케틀벨 힙힌지(4주 이후).',
   equip:'막대기, 세면대, 케틀벨(8kg부터, 4주 이후)',caution:'주의: 들기 과제는 다리 증상이 없을 때만 진행. 고중량 데드리프트는 8주 안에 하지 않음.',
   progress:'과제를 NRS 3 이하·보상 없이 3회 연속 성공하면 다음 과제로(세수 → 양말 → 바닥 들기 → 케틀벨 8kg → 12kg).',
   stop:'과제 중 다리 증상 말초화.',reeval:'매 회기 과제 성공 여부, 4·8주 PSFS 1·3.',
   dose:{freq:S_('치료실 주 2회 + 매일 아침 실제 동작'),intensity:S_('과제 난이도 단계(위 진행 기준)'),time:S_('10분'),type:S_('힙힌지, 세수·양말 신기 과제, 들기'),volume:S_('과제별 5회×2세트'),task:S_('세수·양말 신기·바닥 물건 들기'),trials:S_('과제별 5회×2세트'),level:S_('막대기 보조 → 보조 없이 → 부하 추가'),period:S_('8주')}},
- {key:'edu',name:'환자 교육(질환·통증·위험신호·자기관리)',category:'환자 교육',problems:[0,8,7],goals:['S1','L4'],support:'독립 수행',papers:['cpg'],
+ {key:'edu',name:'환자 교육(질환·통증·위험신호·자기관리)',category:'환자 교육',problems:[0,8,7],goals:['S1','L4'],support:'독립 수행',papers:['fernandez2015','cpg'],
   purpose:'질환과 회복 과정을 이해하고 불안을 줄이며, 증상 악화·위험신호에 스스로 대처하게 한다.',
-  reason:'젊고 동기가 높지만 재발성 요통 병력과 주말 고중량 운동 패턴이 있어 자기관리 교육이 필요. 지침(George 2021)은 교육을 운동과 함께 권고.',
+  reason:'젊고 동기가 높지만 재발성 요통 병력과 주말 고중량 운동 패턴이 있어 자기관리 교육이 필요. 지침(George 2021)은 교육을 운동과 함께 권고하고, 좌골신경통에서 활동 유지 조언만 할 때보다 운동을 함께 할 때 단기 다리 통증이 조금 더 줄었음(Fernandez 2015) → 교육은 운동과 함께 제공.',
   diff:'지침의 교육 권고는 다양한 요통 대상 — 이 환자는 신경뿌리병증이라 위험신호 교육을 강화.',
   position:'앉은 자세 면담, 그림 자료.',method:'설명 → 환자가 자기 말로 다시 설명(teach-back) → 가정운동 시범·재시범.',
   equip:'디스크·신경뿌리 그림, 가정운동 안내문',caution:'겁을 주는 표현("디스크가 터졌다") 대신 회복 가능성을 함께 설명.',
   progress:'이해 확인 후 자기관리 계획을 환자가 직접 세우도록 전환.',stop:'해당 없음',reeval:'매 회기 이해 확인, 4·8주 위험신호 teach-back.',
   dose:{freq:S_('첫 2회기 집중, 이후 매 회기 5분 복습'),intensity:S_('쉬운 말, 그림 활용'),time:S_('첫 회 15분, 이후 5분'),method:S_('구두 설명·그림·시범·안내문'),volume:S_('8주 동안 약 12회, 총 약 75분'),progression:S_('질환 이해 → 증상 조절 → 자기관리 계획 → 재발 예방'),topic:S_('디스크·신경뿌리, 통증 이해, 활동 유지, 위험신호, 업무 자세'),period:S_('8주'),check:S_('teach-back, 가정운동 재시범')}},
- {key:'ergo',name:'업무환경 조정(의자·모니터·자세 변경 일정)',category:'환경·인체공학적 조정',problems:[7,6],goals:['S4','L2'],support:'독립 수행',papers:[],
+ {key:'ergo',name:'업무환경 조정(의자·모니터·자세 변경 일정)',category:'환경·인체공학적 조정',problems:[7,6],goals:['S4','L2'],support:'독립 수행',papers:['bg2018'],
   purpose:'장시간 앉는 업무에서 신경뿌리 부하를 줄이고 앉기 허용 시간을 늘린다.',
   reason:'하루 8~10시간 앉는 업무, 모니터·의자 인체공학 미비(환경 요인), 20분 착석에서 증상 유발.',
-  diff:'직접 연결된 논문 없음 — 환자 환경 평가에 근거한 조정.',position:'환자 업무 책상(사진·문진으로 확인).',
+  diff:'간접 근거: Barone Gibbs 2018은 책상 업무 만성 요통 성인 27명 대상이며 신경뿌리병증 환자로 한정하지 않음(통증 차이는 유의하지 않고 ODI만 개선). 앉는 시간 줄이기·자세 변경 간격의 원리만 가져오고, 알람 간격은 이 환자의 착석 증상 유발 시간(20분)에 맞춤.',position:'환자 업무 책상(사진·문진으로 확인).',
   method:'의자 높이(엉덩이가 무릎보다 약간 높게), 허리 받침, 모니터 눈높이, 20~30분 알람으로 일어나 선 자세 폄·걷기.',
   equip:'허리 받침, 모니터 받침, 알람 앱',caution:'해당 없음',progress:'앉기 시간이 늘면 알람 간격을 30→45분으로 늘림.',stop:'해당 없음',reeval:'2·4·8주 업무 일지(연속 앉기 시간·휴식 횟수).',
-  dose:{content:S_('의자·허리 받침·모니터 조정, 자세 변경 알람'),setting:S_('사무실 및 재택 책상'),freq:S_('2주마다 점검'),period:S_('8주')}}
+  dose:{content:P('서기 하루 2시간 이상(최대 4시간), 약 30분마다 자세 변경, 30분 무동작 시 알림, 2~3분 걷기 휴식(Barone Gibbs 2018, Methods)','의자·허리 받침·모니터 조정 + 20~30분 알람으로 일어나 선 자세 폄·걷기'),setting:P('책상 업무 사무실, 좌식·입식 책상 부착물(Barone Gibbs 2018)','사무실 및 재택 책상(입식 책상 없음 — 일어나서 걷기로 대체)'),freq:P('첫 대면 75~90분 + 월 1회 전화 상담(Barone Gibbs 2018)','2주마다 업무 일지 점검'),period:P('6개월(Barone Gibbs 2018)','8주(이후 자가 유지)')}}
 ];
 const DEMO_HOMES=[
  {name:'엎드려 팔 펴기(방향 선호 운동)',card:'dp',method:'엎드려 팔을 펴 상체를 들어 허리를 편 뒤 1~2초 후 내려오기. 다리 증상이 허리 쪽으로 모이면 계속, 다리 끝으로 퍼지면 멈추기.',reps:'10회×1세트',freq:'하루 6~8번(2~3시간마다)'},
@@ -4084,8 +4186,8 @@ function demoApplyEvidence(){
  const byKey={};
  for(const p of DEMO_PAPERS){
   let e=IV.evidence.list.find(x=>normTitle(x.title)===normTitle(p.title));
-  if(!e){e=evFromItem({title:p.title,authors:p.authors,year:p.year,journal:p.journal,design:p.design,pmid:p.pmid,doi:p.doi,pmcid:p.pmcid,url:p.url||(p.pmcid?'https://pmc.ncbi.nlm.nih.gov/articles/'+p.pmcid+'/':'')},'발표용 사전 등록 · 실제 논문(서지 확인)');IV.evidence.list.push(e)}
-  Object.assign(e,{population:p.population,intervention:p.intervention,comparison:p.comparison,outcome:p.outcome,followup:p.followup,dose:p.dose,grade:p.grade,gradeSrc:p.gradeSrc,checked:p.checked,memo:p.memo,demoKey:p.key});
+  if(!e){e=evFromItem({title:p.title,authors:p.authors,year:p.year,journal:p.journal,design:p.design,pmid:p.pmid,doi:p.doi,pmcid:p.pmcid,url:p.url||(p.pmcid?'https://pmc.ncbi.nlm.nih.gov/articles/'+p.pmcid+'/':'')},p.origin||'발표용 사전 등록 · 실제 논문(서지 확인)');IV.evidence.list.push(e)}
+  Object.assign(e,{population:p.population,intervention:p.intervention,comparison:p.comparison,outcome:p.outcome,followup:p.followup,dose:p.dose,grade:p.grade,gradeSrc:p.gradeSrc,checked:p.checked,memo:p.memo,demoKey:p.key,origin:p.origin||'발표용 사전 등록 · 실제 논문(서지 확인)',stored:true});
   byKey[p.key]=e;
  }
  for(const d of DEMO_CARDS){
