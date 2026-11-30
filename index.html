@@ -350,7 +350,7 @@ main section textarea:focus,main section input:focus,main section select:focus{o
 .iv-tab.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
 .iv-pane{display:none}.iv-pane.on{display:block}
 .fitt-tag{display:inline-block;margin:0 2px 0 3px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.6;background:var(--accbg);color:var(--acc);white-space:nowrap;vertical-align:baseline}
-.fitt-tag.off{background:var(--soft);color:#a5b0bc;text-decoration:line-through}
+.fitt-body{margin:6px 0 2px;font-size:13px}.fitt-body>div{margin:3px 0}.fitt-tag.off{background:var(--soft);color:#a5b0bc;text-decoration:line-through}
 .fitt-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:6px;vertical-align:middle;font-weight:400}.fitt-line .fitt-tag{margin:0}.fitt-sum{font-size:11px;font-weight:700;color:var(--mut);margin-right:3px}
 .iv-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f7;color:#425466;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .iv-badge.ok{background:var(--accbg);color:var(--acc)}
@@ -1721,12 +1721,13 @@ async function checkSearchAbstracts(items,onProgress){
    const index=next++;
    const item=items[index];
    try{
-    if(!isSearchAbstractReady(item)){
+    if(hasPMC(item))await checkFullTextFITT(item);
+    if(fittShownOK(item)&&!isSearchAbstractReady(item)){
      await analyzePaper(item,{abstractOnly:true});
      if(hasCompleteSearchAbstract(item))await translateAbstractSection(item,'full',fullAbstract(item));
     }
    }catch(_){}
-   onProgress(++checked,items.length,isSearchAbstractReady(item)?item:null,index);
+   onProgress(++checked,items.length,isSearchAbstractReady(item)||(item.fittBody&&!fittShownOK(item))?item:null,index);
   }
  }
  await Promise.all(Array.from({length:Math.min(3,items.length)},worker));
@@ -1821,14 +1822,14 @@ async function runSearch(kind){
    if(!item){last.unverified++;return}
    item.rid='r'+index;
    last.items.push(item);
-   if(status&&fittCount(item))host.insertAdjacentHTML('beforeend',resHTML(item,last));
+   if(status&&isSearchAbstractReady(item)&&fittShownOK(item))host.insertAdjacentHTML('beforeend',resHTML(item,last));
   });
   persist();
   const host=q('#ivResults');
   const status=host?.querySelector('[data-search-progress]');
-  const fittShown=fittSorted(last.items.filter(fittShownOK));
+  const fittShown=fittSorted(last.items.filter(it=>isSearchAbstractReady(it)&&fittShownOK(it)));
   if(status&&fittShown.length){
-   status.outerHTML=resultsHeader(last,last.items.length,fittShown.filter(fittComplete).length,last.items.length-fittShown.length);
+   status.outerHTML=resultsHeader(last,last.items.filter(isSearchAbstractReady).length);
    // 열어 둔 초록은 그대로 두고 카드 순서만 FITT-VP 포함 개수 순으로 바꿈
    for(const it of fittShown){const card=host.querySelector('#abs-'+it.rid)?.closest('.iv-res');if(card)host.appendChild(card)}
   }
@@ -1836,20 +1837,21 @@ async function runSearch(kind){
  }finally{searching=false}
 }
 
-function resultsHeader(last,verified,fittFull=0,noFitt=0){
+function resultsHeader(last,verified){
+ const fitt=fittStats(last);
  const head=`<div class="iv-meta"><b>${H(KIND_LABEL[last.kind])}</b> · 검색일 ${H(last.date)} · 검색어 <code>${H(firstLine(last.query,300))}</code></div>`;
  if(last.failed)return head+`<div class="iv-alert"><b>검색 실패</b><br>${last.errors.map(H).join('<br>')}<br>다운로드한 파일을 PC용 크롬에서 열고 다시 검색하세요.</div>`;
- return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · PMCID 있는 논문만${last.noPMC?' (PMCID 없음 '+last.noPMC+'편 제외)':''} · FITT-VP 없음 ${noFitt}편 제외 · 표시 ${verified-noFitt}편 (6요소 모두 명시 ${fittFull}편) · FITT-VP 포함 개수가 많은 순으로 정렬${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
+ return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · PMCID 있는 논문만${last.noPMC?' (PMCID 없음 '+last.noPMC+'편 제외)':''} · PMC 전문 Methods 확인 ${fitt.checked}편${fitt.fail?' (전문 읽기 실패 '+fitt.fail+'편 제외)':''} · FITT-VP 없음 ${fitt.none}편 제외 · 표시 ${fitt.shown}편 (6요소 모두 명시 ${fitt.full}편) · FITT-VP 포함 개수가 많은 순으로 정렬${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
 }
 function resultsHTML(){
  const last=IV.evidence.last;
  if(!last)return '<div class="iv-empty">아직 검색하지 않았습니다.</div>';
  const ready=last.items.filter(isSearchAbstractReady);
  const items=fittSorted(ready.filter(fittShownOK));
- const head=resultsHeader(last,ready.length,items.filter(fittComplete).length,ready.length-items.length);
+ const head=resultsHeader(last,ready.length);
  if(last.failed)return head;
  if(items.length)return head+items.map(it=>resHTML(it,last)).join('');
- const message=ready.length?'PMCID가 있고 초록에 FITT-VP 요소가 명시된 논문이 없습니다. 검색어나 관심 중재를 바꿔 다시 검색해 보세요.'
+ const message=ready.length||last.items.some(it=>it.fittBody)?'PMCID가 있고 초록 또는 PMC 전문 Methods에 FITT-VP 요소가 명시된 논문이 없습니다. 검색어나 관심 중재를 바꿔 다시 검색해 보세요.'
   :last.count&&(!last.abstractChecked||!last.unverified)
   ?'검색 버튼을 다시 누르면 초록 전문과 전체 한국어 번역을 확인합니다.'
   :last.unverified?'초록 전문과 전체 한국어 번역이 모두 확보된 논문이 없습니다.':'검색 조건에 맞는 논문이 없습니다.';
@@ -1859,7 +1861,7 @@ const authorsShort=a=>!a||!a.length?RX:a.length>3?a.slice(0,3).join(', ')+' 외'
 function linkHTML(it){return ['PMCID <span data-pmc-key="'+H(pmcKey(it))+'">'+pmcHTML(it)+'</span>',it.pmid?`PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${H(it.pmid)}/" target="_blank" rel="noopener">${H(it.pmid)}</a>`:'PMID 없음',it.doi?`DOI <a href="https://doi.org/${H(it.doi)}" target="_blank" rel="noopener">${H(it.doi)}</a>`:'DOI 없음',it.url&&!it.pmid&&!it.doi?`<a href="${H(it.url)}" target="_blank" rel="noopener">원문 링크</a>`:''].filter(Boolean).join(' · ')}
 function resHTML(it,L){
  const added=IV.evidence.list.some(e=>sameDoc(e,it));
- return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>
+ return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>${fittBodyHTML(it)}
  <div class="iv-row"><button type="button" class="iv-mini" data-act="absToggle" data-rid="${it.rid}">초록 정리·번역 보기</button><button type="button" class="iv-mini" data-act="evAdd" data-rid="${it.rid}">근거 목록 추가${added?' · 중재 연결':''}</button><button type="button" class="iv-mini" data-act="pedro" data-rid="${it.rid}">PEDro에서 점수 확인</button></div>
  <div class="iv-abs iv-hidden" id="abs-${it.rid}"></div></div>`;
 }
@@ -2281,7 +2283,7 @@ const FITT_PATTERNS={
 const FITT_EXERCISE=new RegExp('\\b(?:exercis\\w*|train\\w*|programs?|programmes?|interventions?|sessions?|workouts?|intensity|duration|(?:work)?load|progress\\w*)\\b|운동|훈련|프로그램|중재|세션|회기|강도|부하|점진|'+FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i');
 const FITT_RESULT=/\b(?:significant\w*|p\s*[<=>≤]|improv(?:ed|ements?)|reduc(?:ed|tions?)|increases?\s+in|decrease[sd]?|compared with (?:the )?control|showed|found|resulted|effect sizes?|confidence interval|95%\s*CI)\b|유의|개선되|감소하였|감소했|증가하였|증가했|나타났|차이를 보|효과가 있/i;
 const FITT_MEASURE=/\b(?:measured|assessed|evaluated|outcomes?|tested|recorded|questionnaires?|scales?|scores?|follow[- ]?ups?)\b|측정|평가|검사|설문|척도|결과\s*변수|추적\s*관찰/i;
-const FITT_DELIVER=/\b(?:perform\w*|underw\w*|receiv\w*|participat\w*|complet\w*|consist\w*|undert\w*|engag\w*|attend\w*|trained|exercised|practi[cs]\w*|walked|cycled|comprised|involv\w*|delivered|prescribed|progress\w*|supervised)\b|수행|실시|참여|받았|시행|적용|구성|진행|처방|훈련하|운동하/i;
+const FITT_DELIVER=/\b(?:perform\w*|underw\w*|receiv\w*|participat\w*|complet\w*|consist\w*|undert\w*|engag\w*|attend\w*|trained|exercised|practi[cs]\w*|walked|cycled|comprised|involv\w*|delivered|prescribed|progress\w*|supervised|set at|maintained at|targeted|(?:exercise|training) intensity)\b|운동\s*강도|강도(?:를|는)\s*.{0,20}(?:설정|유지)|수행|실시|참여|받았|시행|적용|구성|진행|처방|훈련하|운동하/i;
 function fittSentenceOK(sentence){
  if(!FITT_EXERCISE.test(sentence)||FITT_RESULT.test(sentence))return false;
  return !FITT_MEASURE.test(sentence)||FITT_DELIVER.test(sentence);
@@ -2339,18 +2341,60 @@ function fittHTML(text,whole){
  }
  return html+H(text.slice(at));
 }
-function fittCodes(it){
+function fittAbstractCodes(it){
  return new Set(fittMarks(fullAbstract(it),false).map(f=>f.code));
 }
+function fittCodes(it){
+ const codes=fittAbstractCodes(it);
+ (it.fittBody?.codes||[]).forEach(code=>codes.add(code));
+ return codes;
+}
+// PMC 공개 전문(PDF와 같은 본문, Europe PMC/PMC XML)의 Methods에서 FITT-VP 확인
+async function checkFullTextFITT(it){
+ if(it.fittBody?.v===1)return it.fittBody;
+ const notes=[];
+ const open=await retrieveOpenXML(cleanPMCID(it.pmcid),notes).catch(()=>null);
+ const body=open?.doc.querySelector('article > body');
+ if(!body){it.fittBody={v:1,ok:false,codes:[],hits:[]};return it.fittBody}
+ let parts=methodBodyParts(body);
+ if(!parts.length)parts=Array.from(body.querySelectorAll('p')).map(p=>({text:p.textContent}));
+ const text=parts.map(part=>String(part.text||'').replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+ const marks=fittMarks(text,true);
+ const hits=[];
+ for(const [code] of FITT_CODES){
+  const list=[...new Set(marks.filter(f=>f.code===code).map(f=>f.text))].slice(0,4);
+  list.forEach(text=>hits.push({code,text}));
+ }
+ it.fittBody={v:1,ok:true,source:open.source,codes:[...new Set(marks.map(f=>f.code))],hits};
+ return it.fittBody;
+}
+function fittStats(last){
+ const items=last.items||[];
+ const shown=items.filter(it=>isSearchAbstractReady(it)&&fittShownOK(it));
+ return {
+  checked:items.filter(it=>it.fittBody?.ok).length,
+  fail:items.filter(it=>it.fittBody&&!it.fittBody.ok).length,
+  none:items.filter(it=>it.fittBody?.ok&&!fittCount(it)).length,
+  shown:shown.length,full:shown.filter(fittComplete).length
+ };
+}
+function fittBodyHTML(it){
+ const b=it.fittBody;
+ if(!b?.ok||!b.hits.length)return '';
+ return `<details class="fitt-body"><summary>PMC 전문 Methods에서 찾은 FITT-VP 표현 보기</summary><p class="iv-note">출처 · ${H(b.source)} 공개 전문 · 자동 분류이므로 원문과 대조해 주세요.</p>${FITT_CODES.map(([code,label])=>{
+  const list=b.hits.filter(h=>h.code===code);
+  return `<div><span class="fitt-tag${list.length?'':' off'}">${code}</span> ${list.length?list.map(h=>H(h.text)).join(' · '):'<span class="iv-note">전문 Methods에 명시 없음</span>'}</div>`;
+ }).join('')}</details>`;
+}
 function fittCount(it){return fittCodes(it).size}
-function fittShownOK(it){return hasPMC(it)&&fittCount(it)>0}
+function fittShownOK(it){return hasPMC(it)&&!!it.fittBody?.ok&&fittCount(it)>0}
 function fittComplete(it){return fittCount(it)===FITT_CODES.length}
 function fittSorted(items){
  return items.map((it,i)=>({it,i,n:fittCount(it)})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.it);
 }
 function fittBadgeHTML(it){
  const codes=fittCodes(it);
- return `<span class="fitt-line" title="초록 Methods에 명시된 FITT-VP 요소 · 회색은 초록에 없음"><span class="fitt-sum">FITT-VP ${codes.size}/${FITT_CODES.length}</span>${FITT_CODES.map(([code,label])=>`<span class="fitt-tag${codes.has(code)?'':' off'}" title="${label}${codes.has(code)?' 포함':' 없음'}">${code}</span>`).join('')}</span>`;
+ return `<span class="fitt-line" title="초록 Methods에 명시된 FITT-VP 요소 · 회색은 초록에 없음"><span class="fitt-sum">FITT-VP ${codes.size}/${FITT_CODES.length}</span>${FITT_CODES.map(([code,label])=>`<span class="fitt-tag${codes.has(code)?'':' off'}" title="${label}${codes.has(code)?' 포함':' 없음'}">${code}</span>`).join('')}${it.fittBody?.ok?'<span class="fitt-sum" style="margin-left:4px">· 초록+전문</span>':''}</span>`;
 }
 function abstractRows(it){
  const a=it.analysis;
