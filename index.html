@@ -1798,32 +1798,33 @@ async function runSearch(kind){
    if(!item){last.unverified++;return}
    item.rid='r'+index;
    last.items.push(item);
-   if(status&&fittComplete(item))host.insertAdjacentHTML('beforeend',resHTML(item,last));
+   if(status)host.insertAdjacentHTML('beforeend',resHTML(item,last));
   });
   persist();
   const host=q('#ivResults');
   const status=host?.querySelector('[data-search-progress]');
-  const fittShown=last.items.filter(fittComplete).length;
-  if(status&&fittShown)status.outerHTML=resultsHeader(last,fittShown,last.items.length-fittShown);
+  if(status&&last.items.length){
+   status.outerHTML=resultsHeader(last,last.items.length,last.items.filter(fittComplete).length);
+   // 열어 둔 초록은 그대로 두고 카드 순서만 FITT-VP 포함 개수 순으로 바꿈
+   for(const it of fittSorted(last.items)){const card=host.querySelector('#abs-'+it.rid)?.closest('.iv-res');if(card)host.appendChild(card)}
+  }
   else if(host)host.innerHTML=resultsHTML();
  }finally{searching=false}
 }
 
-function resultsHeader(last,verified,fittExcluded=0){
+function resultsHeader(last,verified,fittFull=0){
  const head=`<div class="iv-meta"><b>${H(KIND_LABEL[last.kind])}</b> · 검색일 ${H(last.date)} · 검색어 <code>${H(firstLine(last.query,300))}</code></div>`;
  if(last.failed)return head+`<div class="iv-alert"><b>검색 실패</b><br>${last.errors.map(H).join('<br>')}<br>다운로드한 파일을 PC용 크롬에서 열고 다시 검색하세요.</div>`;
- return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · FITT-VP 6요소 모두 명시 ${verified}편${fittExcluded?' · FITT-VP 일부 누락 '+fittExcluded+'편 제외':''}${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
+ return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · FITT-VP 6요소 모두 명시 ${fittFull}편 · FITT-VP 포함 개수가 많은 순으로 정렬${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
 }
 function resultsHTML(){
  const last=IV.evidence.last;
  if(!last)return '<div class="iv-empty">아직 검색하지 않았습니다.</div>';
- const ready=last.items.filter(isSearchAbstractReady);
- const items=ready.filter(fittComplete);
- const head=resultsHeader(last,items.length,ready.length-items.length);
+ const items=fittSorted(last.items.filter(isSearchAbstractReady));
+ const head=resultsHeader(last,items.length,items.filter(fittComplete).length);
  if(last.failed)return head;
  if(items.length)return head+items.map(it=>resHTML(it,last)).join('');
- const message=ready.length?'초록에 FITT-VP 6요소(F·I·Time·Type·V·P)가 모두 명시된 논문이 없습니다. 검색어나 관심 중재를 바꿔 다시 검색해 보세요.'
-  :last.count&&(!last.abstractChecked||!last.unverified)
+ const message=last.count&&(!last.abstractChecked||!last.unverified)
   ?'검색 버튼을 다시 누르면 초록 전문과 전체 한국어 번역을 확인합니다.'
   :last.unverified?'초록 전문과 전체 한국어 번역이 모두 확보된 논문이 없습니다.':'검색 조건에 맞는 논문이 없습니다.';
  return head+`<div class="iv-empty">${message}</div>`;
@@ -1832,7 +1833,7 @@ const authorsShort=a=>!a||!a.length?RX:a.length>3?a.slice(0,3).join(', ')+' 외'
 function linkHTML(it){return ['PMCID <span data-pmc-key="'+H(pmcKey(it))+'">'+pmcHTML(it)+'</span>',it.pmid?`PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${H(it.pmid)}/" target="_blank" rel="noopener">${H(it.pmid)}</a>`:'PMID 없음',it.doi?`DOI <a href="https://doi.org/${H(it.doi)}" target="_blank" rel="noopener">${H(it.doi)}</a>`:'DOI 없음',it.url&&!it.pmid&&!it.doi?`<a href="${H(it.url)}" target="_blank" rel="noopener">원문 링크</a>`:''].filter(Boolean).join(' · ')}
 function resHTML(it,L){
  const added=IV.evidence.list.some(e=>sameDoc(e,it));
- return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>
+ return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>
  <div class="iv-row"><button type="button" class="iv-mini" data-act="absToggle" data-rid="${it.rid}">초록 정리·번역 보기</button><button type="button" class="iv-mini" data-act="evAdd" data-rid="${it.rid}">근거 목록 추가${added?' · 중재 연결':''}</button><button type="button" class="iv-mini" data-act="pedro" data-rid="${it.rid}">PEDro에서 점수 확인</button></div>
  <div class="iv-abs iv-hidden" id="abs-${it.rid}"></div></div>`;
 }
@@ -2251,7 +2252,7 @@ const FITT_PATTERNS={
   /(?:점진적으로|점차(?:적으로)?|단계적으로|매주|매\s*\d+\s*주(?:마다)?|\d+\s*주(?:마다|차에|째에))[^.,;]{0,40}?(?:증가|늘|높|상향)[가-힣]*/g
  ]
 };
-const FITT_EXERCISE=new RegExp('\\b(?:exercis\\w*|train\\w*|programs?|programmes?|interventions?|sessions?|workouts?)\\b|운동|훈련|프로그램|중재|세션|회기|'+FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i');
+const FITT_EXERCISE=new RegExp('\\b(?:exercis\\w*|train\\w*|programs?|programmes?|interventions?|sessions?|workouts?|intensity|duration|(?:work)?load|progress\\w*)\\b|운동|훈련|프로그램|중재|세션|회기|강도|부하|점진|'+FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i');
 const FITT_RESULT=/\b(?:significant\w*|p\s*[<=>≤]|improv(?:ed|ements?)|reduc(?:ed|tions?)|increases?\s+in|decrease[sd]?|compared with (?:the )?control|showed|found|resulted|effect sizes?|confidence interval|95%\s*CI)\b|유의|개선되|감소하였|감소했|증가하였|증가했|나타났|차이를 보|효과가 있/i;
 const FITT_MEASURE=/\b(?:measured|assessed|evaluated|outcomes?|tested|recorded|questionnaires?|scales?|scores?|follow[- ]?ups?)\b|측정|평가|검사|설문|척도|결과\s*변수|추적\s*관찰/i;
 const FITT_DELIVER=/\b(?:perform\w*|underw\w*|receiv\w*|participat\w*|complet\w*|consist\w*|undert\w*|engag\w*|attend\w*|trained|exercised|practi[cs]\w*|walked|cycled|comprised|involv\w*|delivered|prescribed|progress\w*|supervised)\b|수행|실시|참여|받았|시행|적용|구성|진행|처방|훈련하|운동하/i;
@@ -2321,9 +2322,16 @@ function fittTableHTML(text,whole){
   return `<tr><td><span class="fitt-tag">(${code})</span></td><td>${label}<br><small class="iv-note">${desc}</small></td><td>${hits.length?hits.map(H).join(' · '):'<span class="iv-note">초록에 명시 없음</span>'}</td></tr>`;
  }).join('')}</tbody></table></div></div>`;
 }
-function fittComplete(it){
- const codes=new Set(fittMarks(fullAbstract(it),false).map(f=>f.code));
- return FITT_CODES.every(([code])=>codes.has(code));
+function fittCount(it){
+ return new Set(fittMarks(fullAbstract(it),false).map(f=>f.code)).size;
+}
+function fittComplete(it){return fittCount(it)===FITT_CODES.length}
+function fittSorted(items){
+ return items.map((it,i)=>({it,i,n:fittCount(it)})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.it);
+}
+function fittBadgeHTML(it){
+ const n=fittCount(it);
+ return `<span class="iv-badge ${n===FITT_CODES.length?'ok':'warn'}" title="초록 Methods에 명시된 FITT-VP 요소 수">FITT-VP ${n}/${FITT_CODES.length}</span>`;
 }
 function abstractRows(it){
  const a=it.analysis;
