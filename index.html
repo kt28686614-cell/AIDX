@@ -2327,7 +2327,7 @@ const FITT_RULES=[
  ['Time','rest',new RegExp('\\b\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?(?:'+FITT_SEC+'|'+FITT_MIN+')\\s+(?:of\\s+)?rest(?:ing)?(?:\\s+(?:time|period|interval))?(?:\\s+between\\s+(?:the\\s+)?\\w+)?|\\b(?:a\\s+)?rest(?:ing)?\\s+(?:time|period|interval)s?\\s+(?:of\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?(?:'+FITT_SEC+'|'+FITT_MIN+')(?:\\s+between\\s+(?:the\\s+)?\\w+)?|\\brest(?:ed)?\\s+(?:for\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?(?:'+FITT_SEC+'|'+FITT_MIN+')(?:\\s+between\\s+(?:the\\s+)?\\w+)?','gi')],
  ['Time','rest',/\d+(?:\s*[~\-–]\s*\d+)?\s*(?:초|분)\s*(?:간|의|씩)?\s*휴식|휴식\s*(?:시간)?\s*(?:은|을|:)?\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:초|분)/g],
  ['Time','',new RegExp('\\b\\d+(?:\\.\\d+)?(?:\\s*(?:-|–|to)\\s*\\d+(?:\\.\\d+)?)?[- ]?(?:'+FITT_MIN+'|h(?:ours?|rs?)?)(?:\\s+(?:each|per\\s+(?:session|day|class|bout|visit|treatment)|a\\s+day|daily|\\/\\s*(?:session|day))|[- ](?:long\\s+)?(?:sessions?|bouts?|classes|treatments?))\\b','gi')],
- ['Time','',new RegExp('\\b(?:sessions?|bouts?|classes|treatments?)\\s+(?:of|lasting|lasted|lasted for|took)\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*(?:'+FITT_MIN+'|h(?:ours?)?)\\b|\\b(?:session|exercise|treatment|training) (?:duration|time) (?:was|of)\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*'+FITT_MIN+'\\b','gi')],
+ ['Time','',new RegExp('\\blasting\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*'+FITT_MIN+'\\b|\\b(?:sessions?|bouts?|classes|treatments?)\\s+(?:of|lasting|lasted|lasted for|took)\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*(?:'+FITT_MIN+'|h(?:ours?)?)\\b|\\b(?:session|exercise|treatment|training) (?:duration|time) (?:was|of)\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*'+FITT_MIN+'\\b','gi')],
  ['Time','',new RegExp('\\bfor\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*(?:'+FITT_MIN+'|h(?:ours?)?)\\b(?!\\s*(?:(?:per|a|each|\\/)\\s*week|weekly|of rest|rest))','gi')],
  ['Time','',new RegExp('(?:회당|회기당|1\\s*회당?|한\\s*회(?:에|당)?|세션당|매\\s*회기?|1\\s*일|하루(?:에)?)\\s*'+FITT_NUM+'\\s*(?:분|시간)','g')],
  ['Time','',new RegExp('(?<!(?:주당|일주일에|총)\\s*)'+FITT_NUM+'\\s*(?:분|시간)\\s*(?:씩|간|동안)(?!\\s*휴식)','g')],
@@ -2387,8 +2387,10 @@ function fittMarks(text,whole,loose){
    re.lastIndex=0;let m;
    while((m=re.exec(part))){
     if(!m[0].trim()){re.lastIndex++;continue}
-    const raw=m[0].replace(/[\s,;:]+$/,'');
-    found.push({start:s+m.index,end:s+m.index+raw.length,code,sub,text:raw,sentence:[s,e]});
+    let raw=m[0].replace(/[\s,;:]+$/,'');
+    // 글자 수 제한으로 단어 중간에서 끝나면 그 단어 끝까지 늘림(예: align|ment)
+    let endAt=m.index+raw.length;if(/[A-Za-z가-힣]$/.test(raw)){while(endAt<part.length&&/[A-Za-z가-힣\-]/.test(part[endAt]))endAt++;raw=part.slice(m.index,endAt)}
+    found.push({start:s+m.index,end:s+endAt,code,sub,text:raw,sentence:[s,e]});
    }
   }
  }
@@ -3068,12 +3070,13 @@ function linkedPapersHTML(c,target){
  if(!ids.length)return '<div class="iv-empty">직접 연결된 논문이 없습니다. ② 중재 근거 검색에서 논문을 선택해 주세요.</div>';
  return ids.map(pid=>{const e=IV.evidence.list.find(x=>x.id===pid);if(!e)return '';
  const r=c?assessMatch(c,e,patientMatchContext(c)):null;
- const status=r?(r.ok?'자동 검사: 관련성 확인':r.status+' · 직접 연결 유지'):'직접 연결 · 적용 적합성 별도 검토';
+ const notLoaded=r&&!r.ok&&/초록 또는 공개 본문을 확인하지 못했/.test(r.reason||'')&&e.checked&&e.checked!=='미확인';
+ const status=notLoaded?'자동 검사 대기: 이 기기에서 초록·본문을 아직 불러오지 못함(네트워크 연결 시 자동 분석) · 사전 확인: '+e.checked:r?(r.ok?'자동 검사: 관련성 확인':r.status+' · 직접 연결 유지'):'직접 연결 · 적용 적합성 별도 검토';
  const lm=(IV.evidenceLinkMeta||{})[id]?.[pid];
  const linkNote=!lm?'':lm.preset?`<div class="iv-note"><span class="iv-rel-badge">사전 연결</span> ${H(lm.reason)}</div>`:lm.auto?`<div class="iv-note">${lm.fit?'<span class="iv-fit-badge">적합</span> ':'<span class="iv-rel-badge">논문 관련</span> '}논문 분석 추천으로 연결 · ${H(lm.reason)}</div>`:'<div class="iv-note"><b>수동 연결</b> · 자동 추천되지 않은 항목입니다. 이 논문이 이 중재를 직접 시행·검증한 근거로 확인되지 않았습니다.</div>';
  const fittLine=fittCount(e)?`<div class="iv-note">FITT-VP ${fittBadgeHTML(e)}</div>`:'';
  const url=paperUrl(e);
- return `<div class="iv-linked-item"><div><b>${url?`<a href="${H(url)}" target="_blank" rel="noopener noreferrer">${H(e.title)}</a>`:H(e.title)}</b></div><div class="iv-meta">${H(authorsShort(e.authors))} · ${H(e.year||'연도 미상')} · ${H(e.source||'출처 미상')} · ${e.doi?'DOI '+H(e.doi):e.pmid?'PMID '+H(e.pmid):e.pmcid?'PMCID '+H(e.pmcid):'식별자 미확인'}</div><div class="iv-note">${H(status)}${r&&!r.ok?' — '+H(r.reason):''}</div>${linkNote}${fittLine}<button type="button" class="iv-mini" data-act="linkRemove" data-target="${H(id)}" data-id="${H(pid)}">연결 해제</button></div>`;
+ return `<div class="iv-linked-item"><div><b>${url?`<a href="${H(url)}" target="_blank" rel="noopener noreferrer">${H(e.title)}</a>`:H(e.title)}</b></div><div class="iv-meta">${H(authorsShort(e.authors))} · ${H(e.year||'연도 미상')} · ${H(e.source||'출처 미상')} · ${e.doi?'DOI '+H(e.doi):e.pmid?'PMID '+H(e.pmid):e.pmcid?'PMCID '+H(e.pmcid):'식별자 미확인'}</div><div class="iv-note">${H(status)}${r&&!r.ok&&!notLoaded?' — '+H(r.reason):''}</div>${e.stored&&e.dose?`<div class="iv-note"><b>저장된 논문 처방 요약</b> ${H(firstLine(e.dose,220))}</div>`:''}${linkNote}${fittLine}<button type="button" class="iv-mini" data-act="linkRemove" data-target="${H(id)}" data-id="${H(pid)}">연결 해제</button></div>`;
  }).join('')||'<div class="iv-empty">연결된 논문을 찾을 수 없습니다.</div>';
 }
 function refreshLinkedPapers(c){const el=qq('[data-linked-card]').find(x=>x.dataset.linkedCard===c.id);if(el)el.innerHTML=linkedPapersHTML(c)}
@@ -3333,7 +3336,7 @@ function goalsForProblem(i){const t=q(`#s5 [data-k="plan.content.${i}"]`)?.close
 function goalOptions(){const o=[];for(let i=0;i<4;i++){o.push(['S'+(i+1),'단기 '+(i+1),S('plan.goal.short.'+i)])}for(let i=0;i<4;i++){o.push(['L'+(i+1),'장기 '+(i+1),S('plan.goal.long.'+i)])}return o}
 /* 관련 근거 추천: 한·영 임상 개념 사전과 본문 항목 비교. 치료 효과 판정 아님. */
 const MATCH_METHODS=[
- ['방향 선호·맥켄지',/맥켄지|방향.?선호|반복.?폄|mckenzie|directional preference|mechanical diagnosis and therapy/i],
+ ['방향 선호·맥켄지',/맥켄지|방향.?선호|반복.{0,6}폄|mckenzie|directional preference|mechanical diagnosis and therapy|(?:trunk|lumbar|standing|prone)\s+extension\s+(?:exercise|posture)/i],
  ['신경가동술',/신경.?가동|신경.?슬라이더|neural mobili[sz]|neurodynamic|nerve glid|neural slid/i],
  ['몸통 안정화·운동조절',/안정화|운동.?조절|코어|stabili[sz]|core stabil|motor control/i],
  ['도수·관절가동술',/도수|관절.?가동|manual therapy|spinal manipulation|spinal mobili[sz]/i],
@@ -3355,7 +3358,7 @@ function matchProfile(e){
 }
 const DIRECT_METHODS=[
  ['맥켄지·방향 선호',/맥켄지|방향.?선호|mckenzie|directional preference|mechanical diagnosis and therapy/i],
- ['반복 폄 운동',/반복.?폄|repeated extension/i],
+ ['반복 폄 운동',/반복.{0,6}폄|(?:선|엎드린|엎드려).{0,6}허리.?폄|팔.?펴기|repeated extension|(?:trunk|lumbar|back|spinal|standing|prone)\s+extension\s+(?:exercise|posture|movement)|press[- ]?ups?\b/i],
  ['신경 슬라이더',/신경.{0,8}슬라이더|nerve glid|nerve slid|neural slid|neurodynamic slid|slider (?:neural|technique|exercise)/i],
  ['신경 텐셔너',/신경.{0,8}텐셔너|neural tensioner|nerve tensioner|neurodynamic tensioner|tensioner (?:neural|technique|exercise)/i],
  ['신경가동술',/신경.?가동|neural mobili[sz]|neurodynamic(?:s| technique| treatment)?/i],
@@ -3982,14 +3985,14 @@ init();
    - 회기 기록·재평가·결과 수치는 모두 [발표용 가상] 시뮬레이션 */
 const DEMO_V='';
 const DEMO_GOALS={
- 'plan.goal.short.0':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 방향 선호 운동과 자세 변경을 병행하는 조건에서(C) 일상활동 중 통증 NRS 3/10 이하이고 우측 다리 증상이 무릎 아래로 새로 퍼지지 않는 상태로(D) 기본 일상활동을 수행할 수 있다(B).\n· 초기값: 현재 NRS 5/10, 가장 심할 때 8/10\n· 평가: 매 회기 같은 질문으로 NRS 기록, 증상 분포를 몸 그림에 표시, 2·4주 재평가\n· 설정 이유: 반복 폄에서 중심화 경향이 있어 증상 조절이 가능한 환자이며, 통증이 모든 활동 목표의 출발점임\n· 연결 중재: 중재 1(방향 선호 운동), 중재 6(환자 교육)',
- 'plan.goal.short.1':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 방사통이 무릎 아래로 퍼지지 않는 범위에서(C) 허리 굽힘 AROM을 초기 35°에서 45° 이상으로, 우측 SLR을 50° 이상(초기 45°)으로(D) 개선할 수 있다(B).\n· 평가: 경사계로 같은 자세·같은 기준점에서 허리 굽힘 각도와 SLR 증상 시작 각도 측정(2·4주)\n· 설정 이유: 굽힘에서 악화하고 SLR·슬럼프가 양성이라 신경 긴장과 굽힘 제한이 세수·양말 신기 제한과 직접 연결됨\n· 연결 중재: 중재 2(신경 슬라이더), 중재 1(방향 선호 운동)',
- 'plan.goal.short.2':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 치료사 시범 후 구두 지시 1회 이하의 조건에서(C) 우측 L5 지배 근육 MMT 4등급 이상을 유지하며(진행성 약화 없음) 복부 드로잉인·버드독·옆으로 누운 엉덩관절 벌림을 각 10회×2세트 허리 과신전·골반 흔들림 없이(D) 수행할 수 있다(B).\n· 평가: 앞정강근·긴엄지폄근·중간볼기근 MMT(2·4주), 운동 수행 정확도 관찰(5회 중 정확 수행 횟수)\n· 설정 이유: L5 경도 근력 저하가 있고 환자 목표가 코어 안정화 운동 습득임\n· 연결 중재: 중재 3(몸통 안정화), 중재 4(하지 근력)',
- 'plan.goal.short.3':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 의자·모니터를 조정하고 20~30분마다 자세를 바꾸는 조건에서(C) 통증 NRS 3/10 이하로 연속 앉기 시간을 초기 20분에서 40분 이상으로(D) 늘려 업무를 수행할 수 있다(B).\n· 평가: 같은 의자·같은 업무 과제에서 다리 증상이 시작될 때까지의 시간 측정(2·4주), 업무 일지\n· 설정 이유: 장시간 앉는 직업이며 20분 착석에서 증상이 유발되어 업무 참여가 제한됨\n· 연결 중재: 중재 5(기능 과제), 중재 7(업무환경 조정)',
- 'plan.goal.long.0':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 교육받은 힙힌지 동작을 사용하는 조건에서(C) 통증 NRS 2/10 이하로 타인의 도움 없이 세수와 양말 신기를(D) 수행할 수 있다(B).\n· 초기값: 세수·양말 신기 시 NRS 8/10, PSFS 1 초기 3/10 → 목표 8/10\n· 평가: PSFS(같은 활동), 동작 관찰, 4·8주 재평가\n· 설정 이유: 환자가 가장 불편해하는 아침 일상 동작이며 허리 굽힘 부하를 줄이는 동작 학습으로 개선 가능\n· 연결 중재: 중재 5(기능 과제), 중재 2, 중재 1',
- 'plan.goal.long.1':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 조정한 업무환경에서 30분마다 짧게 자세를 바꾸는 조건에서(C) 통증 NRS 3/10 이하로 연속 앉기 시간을 60분 이상으로(D) 늘려 소프트웨어 업무를 수행할 수 있다(B).\n· 초기값: 연속 앉기 20분, PSFS 2(40분 이상 앉아서 업무) 초기 2/10 → 목표 7/10\n· 평가: 같은 의자에서 증상 시작까지 앉기 시간, PSFS 2, 업무 일지(4·8주)\n· 설정 이유: 하루 8~10시간 앉아 일하는 직업 복귀가 핵심 참여 목표\n· 연결 중재: 중재 7(업무환경 조정), 중재 5, 중재 6',
- 'plan.goal.long.2':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 증상 허용 범위의 운동을 지속하는 조건에서(C) 우측 SLR 70° 이상(초기 45°)과 우측 L5 지배 근육 MMT 5등급(초기 4등급)을 회복하고 우측 다리 저림을 하루 중 간헐적 수준 이하로(D) 줄일 수 있다(B).\n· 평가: SLR 경사계 측정, 앞정강근·긴엄지폄근·중간볼기근 MMT, L5 피부절 감각, 안쪽 뒤넙다리근 반사(4·8주)\n· 설정 이유: 신경뿌리 자극 소견(SLR 양성, L5 근력·감각·반사 변화)의 회복 여부가 예후와 재발 관리의 핵심 지표\n· 연결 중재: 중재 2(신경 슬라이더→텐셔너), 중재 4(하지 근력)',
- 'plan.goal.long.3':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 치료사가 확인한 가벼운 부하에서 시작하는 조건에서(C) 증상 악화 없이 주 3회 코어 안정화 가정운동을 스스로 수행하고 케틀벨 힙힌지로 웨이트 트레이닝에 단계적으로 복귀하며, 위험신호 3가지와 대처 방법을 스스로 설명할 수 있다(B).\n· 초기값: 웨이트 트레이닝 중단, PSFS 3(가벼운 웨이트 트레이닝) 초기 0/10 → 목표 6/10\n· 평가: 가정운동 일지(수행률), PSFS 3, 운동 수행 관찰, 위험신호 설명(teach-back)\n· 설정 이유: 환자 목표가 재발 없는 운동 루틴 정착이며, 주말 고중량 집중 패턴이 재발 위험 요인\n· 연결 중재: 중재 3, 중재 5, 중재 6'
+ 'plan.goal.short.0':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 방향 선호 운동과 자세 변경을 병행하는 조건에서(C) 일상활동 중 통증 NRS 3/10 이하이고 우측 다리 증상이 무릎 아래로 새로 퍼지지 않는 상태로(D) 기본 일상활동을 수행할 수 있다(B).\n· 초기값: 현재 NRS 5/10, 가장 심할 때 8/10\n· 평가: 매 회기 같은 질문으로 NRS 기록, 증상 분포를 몸 그림에 표시, 2·4주 재평가\n· 설정 이유: 반복 폄에서 중심화 경향이 있어 증상 조절이 가능한 환자이며, 통증이 모든 활동 목표의 출발점임\n· 연결 중재: 중재 1(방향 선호 운동), ④ 환자 교육',
+ 'plan.goal.short.1':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 방사통이 무릎 아래로 퍼지지 않는 범위에서(C) 허리 굽힘 AROM을 초기 35°에서 45° 이상으로, 우측 SLR을 50° 이상(초기 45°)으로(D) 개선할 수 있다(B).\n· 평가: 경사계로 같은 자세·같은 기준점에서 허리 굽힘 각도와 SLR 증상 시작 각도 측정(2·4주)\n· 설정 이유: 굽힘에서 악화하고 SLR·슬럼프가 양성이라 신경 긴장과 굽힘 제한이 세수·양말 신기 제한과 직접 연결됨\n· 연결 중재: 중재 2(신경가동술), 중재 1(방향 선호 운동)',
+ 'plan.goal.short.2':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 치료사 시범 후 구두 지시 1회 이하의 조건에서(C) 우측 L5 지배 근육 MMT 4등급 이상을 유지하며(진행성 약화 없음) 복부 드로잉인(10초 유지)·네발 팔·다리 들기를 각 10회×2세트 허리 중립을 유지하며(D) 수행할 수 있다(B).\n· 평가: 앞정강근·긴엄지폄근·중간볼기근 MMT(2·4주), 운동 수행 정확도 관찰(5회 중 정확 수행 횟수)\n· 설정 이유: L5 경도 근력 저하가 있고 환자 목표가 코어 안정화 운동 습득임\n· 연결 중재: 중재 3(운동조절·몸통 안정화), 중재 2(신경가동술 — 신경뿌리 자극 감소로 근력 유지·회복 기대, 별도 근력 운동은 넣지 않음)',
+ 'plan.goal.short.3':'박민우 환자는(A) 치료 시작 후 4주 이내에(E) 20~30분마다 일어나 선 자세 허리 폄을 하는 조건에서(C) 통증 NRS 3/10 이하로 연속 앉기 시간을 초기 20분에서 40분 이상으로(D) 늘려 업무를 수행할 수 있다(B).\n· 평가: 같은 의자·같은 업무 과제에서 다리 증상이 시작될 때까지의 시간 측정(2·4주), 업무 일지\n· 설정 이유: 장시간 앉는 직업이며 20분 착석에서 증상이 유발되어 업무 참여가 제한됨\n· 연결 중재: 중재 1(방향 선호 운동 — 업무 중 선 자세 폄), 중재 3(운동조절), ④ 업무 조절 교육',
+ 'plan.goal.long.0':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 교육받은 힙힌지 동작을 사용하는 조건에서(C) 통증 NRS 2/10 이하로 타인의 도움 없이 세수와 양말 신기를(D) 수행할 수 있다(B).\n· 초기값: 세수·양말 신기 시 NRS 8/10, PSFS 1 초기 3/10 → 목표 8/10\n· 평가: PSFS(같은 활동), 동작 관찰, 4·8주 재평가\n· 설정 이유: 환자가 가장 불편해하는 아침 일상 동작이며 허리 굽힘 부하를 줄이는 동작 학습으로 개선 가능\n· 연결 중재: 중재 3(운동조절 3단계 힙힌지 과제), 중재 1, 중재 2',
+ 'plan.goal.long.1':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 조정한 업무환경에서 30분마다 짧게 자세를 바꾸는 조건에서(C) 통증 NRS 3/10 이하로 연속 앉기 시간을 60분 이상으로(D) 늘려 소프트웨어 업무를 수행할 수 있다(B).\n· 초기값: 연속 앉기 20분, PSFS 2(40분 이상 앉아서 업무) 초기 2/10 → 목표 7/10\n· 평가: 같은 의자에서 증상 시작까지 앉기 시간, PSFS 2, 업무 일지(4·8주)\n· 설정 이유: 하루 8~10시간 앉아 일하는 직업 복귀가 핵심 참여 목표\n· 연결 중재: 중재 1(선 자세 허리 폄), 중재 3, ④ 업무 조절 교육',
+ 'plan.goal.long.2':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 증상 허용 범위의 운동을 지속하는 조건에서(C) 우측 SLR 70° 이상(초기 45°)과 우측 L5 지배 근육 MMT 5등급(초기 4등급)을 회복하고 우측 다리 저림을 하루 중 간헐적 수준 이하로(D) 줄일 수 있다(B).\n· 평가: SLR 경사계 측정, 앞정강근·긴엄지폄근·중간볼기근 MMT, L5 피부절 감각, 안쪽 뒤넙다리근 반사(4·8주)\n· 설정 이유: 신경뿌리 자극 소견(SLR 양성, L5 근력·감각·반사 변화)의 회복 여부가 예후와 재발 관리의 핵심 지표\n· 연결 중재: 중재 2(신경가동술 슬라이더→텐셔너) — L5 근력은 매 회기 MMT로 감시',
+ 'plan.goal.long.3':'박민우 환자는(A) 치료 시작 후 8주 이내에(E) 치료사가 확인한 가벼운 부하에서 시작하는 조건에서(C) 증상 악화 없이 주 3회 코어 안정화 가정운동을 스스로 수행하고 케틀벨 힙힌지로 웨이트 트레이닝에 단계적으로 복귀하며, 위험신호 3가지와 대처 방법을 스스로 설명할 수 있다(B).\n· 초기값: 웨이트 트레이닝 중단, PSFS 3(가벼운 웨이트 트레이닝) 초기 0/10 → 목표 6/10\n· 평가: 가정운동 일지(수행률), PSFS 3, 운동 수행 관찰, 위험신호 설명(teach-back)\n· 설정 이유: 환자 목표가 재발 없는 운동 루틴 정착이며, 주말 고중량 집중 패턴이 재발 위험 요인\n· 연결 중재: 중재 3(운동조절·힙힌지), ④ 위험신호 교육'
 };
 const DEMO_BASE={
  'manual.abnormal':'우측 L5 피부절(종아리 가쪽·발등) 경도 감각 저하, 우측 안쪽 뒤넙다리근 반사 1+, 우측 앞정강근·긴엄지폄근·중간볼기근 MMT 4, 우측 SLR 45°(익숙한 다리 증상 재현), 20분 착석 시 우측 엉덩이·종아리 증상 유발',
@@ -3998,6 +4001,15 @@ const DEMO_BASE={
  'dx.reviewNote':'담당 치료사 검토 전입니다. 서명·승인은 자동으로 완료하지 않습니다.',
  'record.status':'작성 중',
  'record.versionChange':'v1.0',
+ 'plan.intervention.0':'중재 1(방향 선호 허리 폄 운동)으로 증상 반응을 확인하며 통증·말초화를 조절하고, ④ 자세 변경 교육과 짧은 걷기로 활동량을 유지한다.',
+ 'plan.intervention.1':'중재 3(운동조절·몸통 안정화)으로 허리 중립 유지 → 힙힌지 동작을 단계적으로 익히고, 중재 1로 폄 방향 가동성을 회복한다.',
+ 'plan.intervention.2':'중재 1(방향 선호 운동)과 중재 2(신경가동술: 슬라이더 → 텐셔너)를 증상 허용 범위에서 적용하며 말초화 시 감량한다.',
+ 'plan.intervention.3':'별도의 하지 근력 운동은 넣지 않고, 중재 2·3으로 신경 자극을 줄이고 운동조절을 회복하면서 매 방문 L5 지배 근육 MMT로 진행 여부를 감시한다(악화 시 의뢰). 근력 강화 직접 근거 논문은 찾지 못함 — 추가 평가 필요.',
+ 'plan.intervention.5':'신경 긴장과 근육 신장감을 구별하고, 중재 2(신경가동술)로 신경 가동성을 회복한다.',
+ 'plan.intervention.6':'중재 3의 3단계(힙힌지, 앉았다 일어서기, 세수·양말·물건 들기 과제)로 일상 동작을 훈련하고 ④ 앉기 자세·휴식 간격을 교육한다.',
+ 'plan.intervention.7':'④ 업무 중 20~30분마다 일어나기·선 자세 허리 폄(중재 1) 교육, 업무 일지로 연속 앉기 시간을 확인한다.',
+ 'plan.stage.v2.1.2':'중재 1 필요 시 사용, 중재 2 슬라이더 지속, 중재 3 2단계(허리 중립 동작), 앉기 시간 증가.',
+ 'plan.stage.v2.2.2':'중재 2에 텐셔너 추가, 중재 3 3단계(힙힌지 과제·케틀벨 부하), 업무 앉기 시간 증가와 자가관리 훈련.',
  'record.department':''
 };
 const DEMO_PROG_ADD={
@@ -4006,155 +4018,174 @@ const DEMO_PROG_ADD={
 /* 실제 논문(서지 정보는 PubMed·PMC·PEDro·학술지에서 확인) */
 const ORIG3='③ 중재 근거 검색으로 찾은 실제 논문 · 서지·처방 확인 후 저장(실시간 검색 결과 아님)';
 const DEMO_PAPERS=[
- {key:'cpg',title:'Interventions for the Management of Acute and Chronic Low Back Pain: Revision 2021',authors:['George SZ','Fritz JM','Silfies SP','Schneider MJ','Beneciuk JM','Lentz TA','Gilliam JR','Hendren S','Norman KS'],year:'2021',journal:'Journal of Orthopaedic & Sports Physical Therapy 51(11):CPG1-CPG60',doi:'10.2519/jospt.2021.0304',pmid:'34719942',pmcid:'PMC10508241',design:'임상진료지침',
-  population:'급성·만성 요통 성인(다리 통증 동반 포함)',intervention:'물리치료사가 시행하는 운동(체간 근육 활성화 포함)·도수치료·교육 등 비약물 중재',comparison:'중재별 근거 등급(A·B·C)으로 권고',outcome:'통증·기능장애',followup:'해당 없음(지침)',dose:'지침은 중재별 운동 처방 수치(빈도·강도·세트)를 제시하지 않음 — 처방 수치 미확인',grade:'임상진료지침',gradeSrc:'APTA Academy of Orthopaedic Physical Therapy',pedro:'',checked:'서지·권고 요약 확인(원문 PDF 학회 공개)',
-  memo:'[연구 목적] 2012년 요통 지침을 개정하여 물리치료 중재 권고를 제시\n[주요 결과] 급성 요통에 체간 근육 활성화를 포함한 운동 훈련 사용 가능, 다리 통증이 있는 만성 요통에 기계적 견인을 추가하지 말 것 등 권고\n[한계] 신경뿌리병증만 따로 다룬 지침이 아니며 운동 처방 수치를 제시하지 않음\n[환자 적용 근거] 운동·교육 중심 보존 치료와 견인 제외 판단의 근거\n[환자와 차이] 다양한 요통 집단을 포함하며 이 환자처럼 L5 신경학적 소견이 있는 집단에 한정되지 않음'},
- {key:'nm-ma',title:'Neural Mobilization for Reducing Pain and Disability in Patients with Lumbar Radiculopathy: A Systematic Review and Meta-Analysis',authors:['Lin LH','Lin TY','Chang KV','Wu WT','Özçakar L'],year:'2023',journal:'Life (Basel) 13(12):2255',doi:'10.3390/life13122255',pmid:'38137856',pmcid:'PMC10744707',design:'체계적 문헌고찰·메타분석',
-  population:'허리 신경뿌리병증 환자(무작위 대조시험 20편, 877명)',intervention:'신경가동술(NM) 단독 또는 기존 치료와 병행',comparison:'대조·기존 치료',outcome:'통증 강도(주요), 기능장애(부차)',followup:'포함 연구별 상이',dose:'포함 연구마다 처방이 달라 단일 처방 수치 없음 — 미확인',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인',
-  memo:'[연구 목적] 허리 신경뿌리병증에서 신경가동술의 통증·기능장애 효과 종합\n[주요 결과] 신경가동술이 통증 강도를 의미 있게 줄였고(Hedges g −1.097) 기능장애도 개선\n[한계] 포함 연구 간 이질성과 연구 질의 차이(저자 언급)\n[환자 적용 근거] SLR·슬럼프 양성인 이 환자에게 신경가동술 적용의 종합 근거\n[환자와 차이] 원인·증상 단계가 다양한 환자를 포함'},
- {key:'sst',title:'Comparison of different treatment positions of nerve slider technique for patients with low back pain: a randomized control trial',authors:['Shaheen HM','Belgen Kaygisiz B'],year:'2025',journal:'European Journal of Physical and Rehabilitation Medicine 61(1):82-92',doi:'',pmid:'',pmcid:'PMC11948043',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11948043/',design:'무작위 대조시험',
-  population:'좌골신경통을 동반한 요통 환자 60명(45~60세, 디스크 원인, 3개월 초과)',intervention:'좌골신경 슬라이더(SST) 슬럼프 자세 또는 바로 누운 자세 + 기존 물리치료',comparison:'기존 물리치료(온찜질·TENS·가정 허리 강화운동)만',outcome:'통증(NPRS), 기능장애(ODI), 허리 유연성, 하지 근력, 허리 전만',followup:'4주 중재 전후',dose:'원문 Methods 확인: 주 3회 × 4주; SST 회기당 5세트(1~5세트 10·15·20·25·30회), 끝 자세 5초 유지, 세트 간 1~2분 휴식; 모든 군 가정 허리 강화운동 운동별 10회×2세트',grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(Europe PMC 전문 XML)',
-  memo:'[연구 목적] 슬럼프·바로 누운 자세 SST의 효과 비교\n[주요 결과] 두 SST 군 모두 기존 치료만 받은 군보다 개선, 슬럼프 자세가 통증·기능장애 개선에서 더 우수\n[한계] 단일 기관, 단기(4주) 결과, DOI는 확인하지 못함(PMCID로 확인)\n[환자 적용 근거] 신경 슬라이더의 구체적 처방(반복·유지·휴식) 근거\n[환자와 차이] 대상 45~60세·만성(3개월 초과)으로, 27세·발병 2주인 이 환자보다 나이가 많고 경과가 김 → 반복 수를 낮춰 시작'},
- {key:'alshami',title:'Effect of Neural Mobilization Exercises in Patients With Low Back-Related Leg Pain With Peripheral Nerve Sensitization: A Prospective, Controlled Trial',authors:['Alshami AM','Alghamdi MA','Abdelsalam MS'],year:'2021',journal:'Journal of Chiropractic Medicine 20(2):59-69',doi:'10.1016/j.jcm.2021.07.001',pmid:'34987322',pmcid:'PMC8703155',design:'전향적 대조 임상시험(번갈아 배정, 비무작위)',
-  population:'말초신경 민감화를 동반한 허리 관련 다리 통증 환자 51명(운동·감각 결손 없음)',intervention:'슬라이더 또는 텐셔너 신경가동 운동 + TENS',comparison:'TENS만(대조군)',outcome:'통증(VAS), SLR·슬럼프 ROM',followup:'1·3·6회기 후',dose:'원문 PDF 확인: 2주 동안 주 3회(총 6회기); 슬라이더·텐셔너 각 10회×2세트, 세트 간 2분 휴식, 견딜 수 있는 통증 범위; TENS 15분(운동 아님)',grade:'비무작위 대조시험',gradeSrc:'',pedro:'',checked:'원문 확인(PMC PDF)',
-  memo:'[연구 목적] 슬라이더·텐셔너 운동의 단기 효과\n[주요 결과] 두 운동군 모두 대조군보다 통증·ROM 개선, 슬라이더와 텐셔너 간 차이는 없음\n[한계] 무작위 배정이 아님, 2주 단기, 운동·감각 결손 환자 제외\n[환자 적용 근거] 10회×2세트·2분 휴식의 신경가동 운동 처방 근거, 텐셔너로 진행하는 근거\n[환자와 차이] 이 환자는 L5 감각·근력 저하가 있어(연구 제외 기준) 반응을 더 보수적으로 확인'},
- {key:'sym',title:'The efficacy of systematic active conservative treatment for patients with severe sciatica: a single-blind, randomized, clinical, controlled trial',authors:['Albert HB','Manniche C'],year:'2012',journal:'Spine 37(7):531-542',doi:'10.1097/BRS.0b013e31821ace7f',pmid:'',pmcid:'',design:'단일 눈가림 무작위 대조시험',
-  population:'중증 좌골신경통 환자 181명',intervention:'증상 반응에 따라 방향을 정하는 운동(symptom-guided exercises) + 정보 제공 + 활동 유지 조언',comparison:'가짜(sham) 운동 + 정보 + 활동 유지 조언',outcome:'전반적 평가, 기능, 통증, 직업 상태, 임상 소견',followup:'치료 종료 후 및 1년',dose:'운동 처방 수치는 원문에서 확인하지 못함 — 미확인',grade:'RCT',gradeSrc:'',pedro:'',checked:'서지·초록 요약 확인(원문 미확인)',
-  memo:'[연구 목적] 중증 좌골신경통에서 능동적 보존 치료의 효과\n[주요 결과] 증상 반응 기반 운동군이 대부분의 결과에서 가짜 운동군보다 우수\n[한계] 원문 처방 수치 미확인, 덴마크 단일 지역 연구\n[환자 적용 근거] 반복 움직임에서 중심화하는 방향으로 운동을 선택하는 방향 선호 운동의 근거\n[환자와 차이] 수술 적응 수준의 중증 환자를 포함 — 이 환자는 진행성 결손이 없는 경도~중등도'},
+ /* ── 중재 1: 방향 선호(허리 폄) 반복 운동 ── */
+ {key:'harrison2024',origin:ORIG3,title:'Sustained versus repetitive standing trunk extension results in greater spinal growth and pain improvement in back pain: A randomized clinical trial',authors:['Harrison JJ','Brismée JM','Sizer PS Jr','Denny BK','Sobczak S'],year:'2024',journal:'Journal of Back and Musculoskeletal Rehabilitation 37(2):395-405',doi:'10.3233/BMR-230118',pmid:'38108341',pmcid:'PMC10977435',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10977435/',design:'무작위 임상시험',
+  population:'허리 폄 방향 선호가 있는 요통 성인(18~80세, 완료 30명, 평균 53세) — 신경뿌리병증은 선정·제외 기준이 아님',intervention:'선 자세 몸통 폄: 지속형(45초 유지×5번) 또는 반복형(45초 동안 10회×5번), 사이 휴식 15초',comparison:'지속형 vs 반복형',outcome:'척추 높이(신장계), 통증, ODI, 중심화',followup:'2주(치료실 2회 + 가정운동)',
+  dose:'원문 Methods 2.5.1·그림 3·2.5.2 확인: 누운 자세 10분 → 앉은 부하 후 선 자세에서 시행, 치료실 약 5분 1회. 반복형 45초 동안 10회 × 5번(사이 15초 휴식), 지속형 45초 유지 × 5번(15초 휴식). 가정에서 하루 약 5회 × 2주, 운동 일지 기록. 진행 기준·중단 규칙은 기술 없음(가정운동 중 통증 생긴 3명은 중단).',
+  grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(PMC)',
+  memo:'[연구 목적] 선 자세 몸통 폄을 지속형과 반복형으로 했을 때 척추 높이·통증 변화 비교\n[주요 결과] 지속형이 척추 높이 증가와 통증 감소가 더 컸고, ODI·중심화는 두 군 차이 없음\n[한계] 소규모·단기(2주), 기저 나이·ODI 불균형, 본문과 표의 일부 수치 불일치(저자 보고), 신경뿌리병증으로 나누지 않음\n[환자 적용 근거] 업무 중 할 수 있는 선 자세 폄의 구체적 처방(10회/45초×5, 휴식 15초, 하루 약 5회)\n[환자와 차이] 평균 53세 요통 집단 — 27세·L5 신경뿌리병증 환자는 엎드려 팔 펴기로 중심화를 먼저 확인한 뒤 선 자세 폄으로 확장'},
+ {key:'schenk2003',origin:ORIG3,title:'A randomized trial comparing interventions in patients with lumbar posterior derangement',authors:['Schenk RJ','Jozefczyk C','Kopf A'],year:'2003',journal:'Journal of Manual & Manipulative Therapy 11(2):95-102',doi:'',pmid:'',pmcid:'',url:'https://search.pedro.org.au/search-results/record-detail/9741',design:'무작위 대조시험',
+  population:'의사가 요추 신경뿌리병증으로 의뢰한 31명 중 맥켄지 후방 내장증(derangement)으로 분류된 25명(21~76세)',intervention:'맥켄지 방식 반복 움직임 운동(허리 폄 또는 엉덩이를 옮긴 굽힘) — 반복 움직임 반응으로 방향 결정',comparison:'관절가동술(같은 5세트×10회)',outcome:'통증(VAS), 기능장애(ODI)',followup:'3주',
+  dose:'Cochrane 리뷰(CD009711) 연구특성 표 확인: 처방 운동 5세트×10회, 모든 대상자에게 자세 교정과 트레드밀 걷기 최대 20분. 빈도·강도·진행 기준은 원문 미확인.',
+  grade:'RCT',gradeSrc:'',pedro:'',checked:'서지 PEDro 확인, 처방은 Cochrane CD009711 연구특성 표로 확인 · 원문·DOI 미확인',
+  memo:'[연구 목적] 후방 내장증으로 분류된 신경뿌리병증 환자에서 맥켄지 운동과 관절가동술 비교\n[주요 결과] 반복 움직임 기반 운동이 관절가동술보다 더 유익할 수 있다고 보고\n[한계] 25명 소규모, 단기, 원문을 직접 확인하지 못함\n[환자 적용 근거] 신경뿌리병증으로 의뢰된 환자에게 반복 움직임 반응으로 방향을 정하고 5세트×10회로 시행한 처방의 근거\n[환자와 차이] 연령 범위가 넓고(21~76세) 신경학적 결손 정도가 보고되지 않음'},
  {key:'long2004',origin:ORIG3,title:'Does it matter which exercise? A randomized control trial of exercise for low back pain',authors:['Long A','Donelson R','Fung T'],year:'2004',journal:'Spine 29(23):2593-2602',doi:'10.1097/01.brs.0000146464.23007.2a',pmid:'15564907',pmcid:'',design:'다기관 무작위 대조시험',
-  population:'급성·아급성·만성 요통 312명(요통만 또는 좌골신경통 포함), 표준화된 기계적 평가에서 방향 선호(DP)가 확인된 환자만 무작위 배정',intervention:'방향 선호와 일치하는 방향 운동(matched)',comparison:'반대 방향 운동, 방향 없는 운동',outcome:'통증, 약물 사용, 기능장애 등',followup:'2주',dose:'2시간마다 운동하도록 권고 + 가정운동·순응 기록(Cochrane CD009790 연구특성 표에 정리된 처방) — 반복 횟수·세트는 원문 미확인',grade:'RCT',gradeSrc:'',pedro:'',checked:'서지·초록 확인(PubMed), 처방은 Cochrane 리뷰 연구특성 표로 확인 · PMCID 없음(원문 직접 분석 불가)',
-  memo:'[연구 목적] 방향 선호로 나눈 하위군이 운동 처방에 따라 다르게 반응하는지 확인\n[주요 결과] 방향 선호와 일치하는 운동군이 통증·약물 사용을 빠르게 줄이고 모든 결과에서 우수\n[한계] 추적 2주로 짧음, PMCID가 없어 앱에서 원문 FITT 자동 분석 불가\n[환자 적용 근거] 반복 폄에서 중심화되는(방향 선호 있음) 이 환자에게 폄 방향 운동을 고르는 근거, 2시간마다 시행 빈도의 근거\n[환자와 차이] 좌골신경통 포함이지만 신경학적 결손 유무로 나누지 않음 — 이 환자는 L5 경도 결손이 있어 매 회기 신경학적 확인'},
+  population:'급성·아급성·만성 요통 312명(요통만 또는 좌골신경통 포함) 중 기계적 평가에서 방향 선호가 확인된 환자만 무작위 배정',intervention:'방향 선호와 일치하는 끝 범위 반복 운동(matched)',comparison:'반대 방향 운동, 방향 없는 운동',outcome:'통증, 약물 사용, 기능장애 등',followup:'2주',
+  dose:'Cochrane 리뷰(CD009790) 연구특성 표 확인: 방향 선호와 일치하는 한 방향 끝 범위 허리 운동, 2시간마다 운동하도록 권고, 가정운동·순응 일지, 기간 2주. 반복 수·세트는 원문 미확인.',
+  grade:'RCT',gradeSrc:'',pedro:'',checked:'서지·초록 확인(PubMed), 처방은 Cochrane 리뷰 표로 확인 · PMCID 없음(원문 직접 분석 불가)',
+  memo:'[연구 목적] 방향 선호로 나눈 하위군이 운동 처방에 따라 다르게 반응하는지 확인\n[주요 결과] 방향 선호와 일치하는 운동군이 통증·약물 사용을 빠르게 줄이고 모든 결과에서 우수\n[한계] 추적 2주, PMCID가 없어 앱에서 원문 FITT 자동 분석 불가\n[환자 적용 근거] 반복 폄에서 중심화되는 이 환자에게 폄 방향을 고르고 2시간 간격으로 자주 시행하는 근거\n[환자와 차이] 신경학적 결손 유무로 나누지 않음 — 이 환자는 L5 경도 결손이 있어 매 회기 신경학적 확인'},
+ /* ── 중재 2: 신경가동술(슬라이더 → 텐셔너) ── */
+ {key:'alshami',title:'Effect of Neural Mobilization Exercises in Patients With Low Back-Related Leg Pain With Peripheral Nerve Sensitization: A Prospective, Controlled Trial',authors:['Alshami AM','Alghamdi MA','Abdelsalam MS'],year:'2021',journal:'Journal of Chiropractic Medicine 20(2):59-69',doi:'10.1016/j.jcm.2021.07.001',pmid:'34987322',pmcid:'PMC8703155',design:'전향적 대조 임상시험(번갈아 배정, 비무작위)',
+  population:'말초신경 민감화를 동반한 허리 관련 다리 통증 환자 51명(운동·감각 결손 없음)',intervention:'슬라이더 또는 텐셔너 신경가동 운동 + TENS',comparison:'TENS만(대조군)',outcome:'통증(VAS), SLR·슬럼프 ROM',followup:'1·3·6회기 후',
+  dose:'원문 PDF Methods(Interventions, 3쪽) 확인: 2주 동안 주 3회(총 6회기). 두 운동 모두 침대 끝 슬럼프 앉은 자세(목·몸통 굽힘, 엉덩·무릎 90°). 슬라이더: 목 폄+무릎 폄+발등굽힘 ↔ 목 굽힘+무릎 굽힘+발바닥굽힘. 텐셔너: 목 굽힘+무릎 폄+발등굽힘 동시. 견딜 수 있는 통증 범위, 10회×2세트, 세트 간 2분 휴식. TENS 15분은 모든 군 공통(운동 아님).',
+  grade:'비무작위 대조시험',gradeSrc:'',pedro:'',checked:'원문 확인(PMC PDF)',
+  memo:'[연구 목적] 슬라이더·텐셔너 운동의 단기 효과\n[주요 결과] 두 운동군 모두 대조군보다 통증·ROM 개선, 슬라이더와 텐셔너 간 차이 없음\n[한계] 무작위 배정 아님, 2주 단기, 운동·감각 결손 환자 제외\n[환자 적용 근거] 10회×2세트·2분 휴식의 구체적 처방, 슬라이더에서 텐셔너로 진행하는 근거\n[환자와 차이] 이 환자는 L5 감각·근력 저하가 있어(연구 제외 기준) 반응을 더 보수적으로 확인'},
+ {key:'sst',title:'Comparison of different treatment positions of nerve slider technique for patients with low back pain: a randomized control trial',authors:['Shaheen HM','Belgen Kaygisiz B'],year:'2025',journal:'European Journal of Physical and Rehabilitation Medicine 61(1):82-92',doi:'',pmid:'',pmcid:'PMC11948043',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11948043/',design:'무작위 대조시험',
+  population:'좌골신경통을 동반한 요통 환자 60명(45~60세, 디스크 원인, 3개월 초과)',intervention:'좌골신경 슬라이더(SST) 슬럼프 자세 또는 바로 누운 자세 + 기존 물리치료',comparison:'기존 물리치료(온찜질·TENS·가정 허리 강화운동)만',outcome:'통증(NPRS), 기능장애(ODI), 허리 유연성, 하지 근력, 허리 전만',followup:'4주 중재 전후',
+  dose:'원문 Materials and methods(Intervention) 확인: 주 3회 × 4주. SST 회기당 5세트(1~5세트 10·15·20·25·30회), 끝 자세 5초 유지, 세트 간 1~2분 휴식. 모든 군 가정 허리 강화운동(네발 팔·다리 들기, 브리지, 골반 기울이기, 코어 브레이싱) 운동별 10회×2세트.',
+  grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(Europe PMC 전문 XML) · DOI 미확인(PMCID로 확인)',
+  memo:'[연구 목적] 슬럼프·바로 누운 자세 SST의 효과 비교\n[주요 결과] 두 SST 군 모두 기존 치료만 받은 군보다 개선, 슬럼프 자세가 통증·기능장애 개선에서 더 우수\n[한계] 단일 기관, 단기(4주), DOI 미확인\n[환자 적용 근거] 슬럼프 자세 선택과 끝 자세 유지·세트 간 휴식의 근거\n[환자와 차이] 45~60세·만성(3개월 초과) — 27세·발병 2주인 이 환자는 회기당 100회 처방을 쓰지 않고 20회로 시작'},
+ {key:'nm-ma',title:'Neural Mobilization for Reducing Pain and Disability in Patients with Lumbar Radiculopathy: A Systematic Review and Meta-Analysis',authors:['Lin LH','Lin TY','Chang KV','Wu WT','Özçakar L'],year:'2023',journal:'Life (Basel) 13(12):2255',doi:'10.3390/life13122255',pmid:'38137856',pmcid:'PMC10744707',design:'체계적 문헌고찰·메타분석',
+  population:'허리 신경뿌리병증 환자(무작위 대조시험 20편, 877명)',intervention:'신경가동술 단독 또는 기존 치료와 병행',comparison:'대조·기존 치료',outcome:'통증 강도(주요), 기능장애(부차)',followup:'포함 연구별 상이',
+  dose:'포함 연구마다 처방이 달라 단일 처방 수치 없음(해당 없음 — 효과 근거로 사용)',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인',
+  memo:'[연구 목적] 허리 신경뿌리병증에서 신경가동술의 통증·기능장애 효과 종합\n[주요 결과] 신경가동술이 통증 강도를 의미 있게 줄였고 기능장애도 개선\n[한계] 포함 연구 간 이질성, 출판 비뚤림 가능성, 연구 질 차이(저자 언급)\n[환자 적용 근거] SLR·슬럼프 양성인 이 환자에게 신경가동술을 적용하는 효과 근거\n[환자와 차이] 원인·증상 단계가 다양한 환자를 포함'},
+ /* ── 중재 3: 운동조절·몸통 안정화 운동 ── */
+ {key:'maher2026',origin:ORIG3,title:'Effect of Kinetic Control Retraining on Electromyographic Activity of Trunk Muscles in Patients with Lumbosacral Radiculopathy: A Randomized Controlled Trial',authors:['Maher Ezzat M','Salem NA','Ahmed SM','ElKholy MM','Elsherif AA','Abdallah SA','Rehab NI'],year:'2026',journal:'Journal of Musculoskeletal and Neuronal Interactions (2026, 게재 승인 원고)',doi:'',pmid:'',pmcid:'PMC13539742',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC13539742/',design:'무작위 대조시험(NCT07079202)',
+  population:'MRI로 확인된 후외측 디스크 탈출에 의한 편측 L4-5·L5-S1 신경뿌리병증, 35~50세, 3개월 초과 만성, ODI 40~60%, 50명',intervention:'기존 물리치료 + 운동조절(kinetic control) 재훈련 30분',comparison:'기존 물리치료만(적외선·TENS·초음파·좌골신경 글라이드·복부 드로잉인)',outcome:'몸통 근육 표면 근전도, 통증(VAS), ODI',followup:'6주 중재 후',
+  dose:'원문 4~5쪽·표 1 확인(쪽 번호는 게재 승인 원고 기준): 6주 동안 주 3회(18회기), 회기 약 90분 중 운동조절 30분. 운동당 세트 약 10회·약 10초 등척 유지·약 2~3분, 휴식 포함(시간 미보고), 천천히 낮은 노력으로 움직임 질 강조. 운동: 서서 몸통 앞으로 기울이기, 앉아서 양쪽 무릎 펴기, 앉아서 엉덩관절 접어 앞으로 기울이기(모두 허리 중립). 진행: 중립 정렬로 3세트 연속 성공 시, 지지·피드백 줄이고 앉았다 일어서기 등 기능 과제로. 가정: 1~2개 운동 하루 3회. 공통 치료에 복부 드로잉인 3세트×10회(10초 유지), 좌골신경 글라이드 20~30회×2세트.',
+  grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(게재 승인 원고 PDF) · DOI 미표기(PMCID·등록번호로 확인)',
+  memo:'[연구 목적] 기존 물리치료에 운동조절 재훈련을 더했을 때 몸통 근전도·통증·기능장애 변화\n[주요 결과] 운동조절 추가군이 통증(VAS 2.24 vs 3.54)과 ODI(10.2% vs 21.6%)가 더 좋았고 이상반응 없음\n[한계] 장기 추적 없음, 치료사 눈가림 불가, 편의 표본, 대조군도 능동 치료라 운동조절 단독 효과 분리 불가(저자 언급)\n[환자 적용 근거] 같은 L4-5 신경뿌리병증 집단에서 반복·유지·진행 기준·가정운동 빈도가 구체적으로 제시된 운동조절 처방\n[환자와 차이] 35~50세·만성 — 27세·발병 2주인 이 환자는 30분 대신 10~15분, 가정 하루 1~2회로 시작'},
  {key:'ye2015',origin:ORIG3,title:'Comparison of lumbar spine stabilization exercise versus general exercise in young male patients with lumbar disc herniation after 1 year of follow-up',authors:['Ye C','Ren J','Zhang J','Wang C','Liu Z','Li F','Sun T'],year:'2015',journal:'International Journal of Clinical and Experimental Medicine 8(6):9869-9875',doi:'',pmid:'26309670',pmcid:'PMC4538120',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4538120/',design:'비교 임상연구(2군)',
-  population:'요추 추간판 탈출증으로 진단된 20~29세 남성 63명(LSSE 30, GE 33)',intervention:'요추 안정화 운동(LSSE) 단계별 프로그램',comparison:'일반 운동(GE: 사지·척추 스트레칭, 복부 굽힘근·허리 폄근 강화)',outcome:'허리·다리 통증(VAS), 기능(ODI)',followup:'운동 후 3개월·1년',dose:'원문 Methods(Procedures and interventions, pp.9870-9871) 확인: 주 3회 × 12주, 회기 45분(10분 조깅 준비운동 포함); 첫 달 주 2회·이후 주 1회 이상 감독; 단계: 다열근·배가로근 등척성 → 컬업·골반 브릿지·사이드 브릿지·네발 팔다리 들기·엎드려 플랭크 → 공·폼롤 위 동적 안정화 → 일상·업무 동작 통합. 세트·반복·유지 시간은 보고 없음. 두 군 모두 첫 주 저출력 레이저(운동 아님)',grade:'비교 임상시험',gradeSrc:'',pedro:'',checked:'원문 확인(출판사 PDF) · DOI 표기 없음(PMID·PMCID로 확인)',
-  memo:'[연구 목적] 젊은 남성 디스크 탈출증 환자에서 안정화 운동과 일반 운동 비교\n[주요 결과] 3개월에는 두 군 차이 없음, 1년에는 안정화 운동군이 허리 통증·ODI에서 더 좋았음(다리 통증은 차이 없음)\n[한계] 남성 군 병원 단일 기관, 세트·반복 수치 미보고, 첫 주 레이저 병행\n[환자 적용 근거] 27세 남성인 이 환자와 연령·성별이 가깝고 단계별 안정화 운동 구성의 근거\n[환자와 차이] 12주 프로그램이며 이 환자 계획은 8주, 처방 수치가 없어 반복·유지 시간은 임상 판단'},
+  population:'요추 추간판 탈출증 20~29세 남성 63명(LSSE 30, GE 33)',intervention:'요추 안정화 운동(LSSE) 단계별 프로그램',comparison:'일반 운동(사지·척추 스트레칭, 복부 굽힘근·허리 폄근 강화)',outcome:'허리·다리 통증(VAS), ODI',followup:'운동 후 3개월·1년',
+  dose:'원문 Procedures and interventions(9870~9871쪽) 확인: 주 3회 × 12주, 회기 45분(10분 조깅 준비운동 포함), 첫 달 주 2회·이후 주 1회 이상 감독. 단계: 다열근·배가로근 등척성(중립) → 컬업·골반 브리지·사이드 브리지·네발 팔다리 들기·엎드려 플랭크 → 공·폼롤 동적 안정화 → 일상·업무 동작 통합. 세트·반복·유지 시간 보고 없음. 두 군 첫 주 저출력 레이저(운동 아님).',
+  grade:'비교 임상시험',gradeSrc:'',pedro:'',checked:'원문 확인(출판사 PDF) · DOI 표기 없음(PMID·PMCID로 확인)',
+  memo:'[연구 목적] 젊은 남성 디스크 탈출증 환자에서 안정화 운동과 일반 운동 비교\n[주요 결과] 3개월에는 차이 없음, 1년에 안정화 운동군이 허리 통증·ODI에서 더 좋았음(다리 통증은 차이 없음)\n[한계] 남성 군 병원 단일 기관, 세트·반복 미보고, 첫 주 레이저 병행\n[환자 적용 근거] 27세 남성인 이 환자와 연령·성별이 비슷하고, 단계별 구성(등척성 → 정적 → 동적 → 일상 동작 통합)의 근거\n[환자와 차이] 12주 프로그램 — 이 환자 계획은 8주이며 반복·유지 수치는 Maher Ezzat 2026과 임상 판단으로 정함'},
+ /* ── ④ 환자 교육 근거 ── */
+ {key:'cpg',title:'Interventions for the Management of Acute and Chronic Low Back Pain: Revision 2021',authors:['George SZ','Fritz JM','Silfies SP','Schneider MJ','Beneciuk JM','Lentz TA','Gilliam JR','Hendren S','Norman KS'],year:'2021',journal:'Journal of Orthopaedic & Sports Physical Therapy 51(11):CPG1-CPG60',doi:'10.2519/jospt.2021.0304',pmid:'34719942',pmcid:'PMC10508241',design:'임상진료지침',
+  population:'급성·만성 요통 성인(다리 통증 동반 포함)',intervention:'운동·도수치료·교육 등 비약물 중재',comparison:'중재별 근거 등급으로 권고',outcome:'통증·기능장애',followup:'해당 없음(지침)',dose:'지침은 운동 처방 수치를 제시하지 않음 — 해당 없음',grade:'임상진료지침',gradeSrc:'APTA Academy of Orthopaedic Physical Therapy',pedro:'',checked:'서지·권고 요약 확인',
+  memo:'[연구 목적] 요통 물리치료 권고 개정\n[주요 결과] 운동 훈련과 환자 교육을 함께 권고, 다리 통증이 있는 만성 요통에 기계적 견인 추가는 권고하지 않음\n[한계] 신경뿌리병증만 다룬 지침이 아니며 처방 수치 없음\n[환자 적용 근거] 교육을 운동과 함께 제공하는 근거(④)\n[환자와 차이] 다양한 요통 집단'},
  {key:'fernandez2015',origin:ORIG3,title:'Advice to Stay Active or Structured Exercise in the Management of Sciatica: A Systematic Review and Meta-analysis',authors:['Fernandez M','Hartvigsen J','Ferreira ML','Refshauge KM','Machado AF','Lemes ÍR','Maher CG','Ferreira PH'],year:'2015',journal:'Spine 40(18):1457-1466',doi:'10.1097/BRS.0000000000001036',pmid:'26165218',pmcid:'',design:'체계적 문헌고찰·메타분석',
-  population:'좌골신경통 환자 대상 무작위 대조시험(메타분석 5편)',intervention:'감독하 구조화 운동',comparison:'활동 유지 조언',outcome:'다리 통증, 기능장애',followup:'단기·중기·장기',dose:'포함 연구마다 처방이 달라 단일 처방 수치 없음 — 미확인',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인(원문 미확인)',
-  memo:'[연구 목적] 좌골신경통에서 활동 유지 조언과 구조화 운동 비교\n[주요 결과] 단기 다리 통증은 운동이 조언보다 조금 더 줄였고 기능장애는 차이 없음\n[한계] 포함 연구 수가 적고 근거 수준이 낮음\n[환자 적용 근거] 교육(활동 유지 조언)만 하지 않고 운동과 함께 제공하는 근거\n[환자와 차이] 다양한 좌골신경통 환자 — 이 환자 고유 특성(업무·운동 습관)은 반영되지 않음'},
+  population:'좌골신경통 무작위 대조시험(메타분석 5편)',intervention:'감독하 구조화 운동',comparison:'활동 유지 조언',outcome:'다리 통증, 기능장애',followup:'단기·중기·장기',dose:'단일 처방 수치 없음 — 해당 없음',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인(원문 미확인)',
+  memo:'[연구 목적] 좌골신경통에서 활동 유지 조언과 구조화 운동 비교\n[주요 결과] 단기 다리 통증은 운동이 조언보다 조금 더 줄였고 기능장애는 차이 없음\n[한계] 포함 연구 수가 적고 근거 수준 낮음\n[환자 적용 근거] 교육(활동 유지 조언)만 하지 않고 운동과 함께 제공하는 근거(④)\n[환자와 차이] 이 환자 고유의 업무·운동 습관은 반영되지 않음'},
  {key:'bg2018',origin:ORIG3,title:'Reducing sedentary behaviour to decrease chronic low back pain: the stand back randomised trial',authors:['Barone Gibbs B','Hergenroeder AL','Perdomo SJ','Kowalsky RJ','Delitto A','Jakicic JM'],year:'2018',journal:'Occupational and Environmental Medicine 75(5):321-327',doi:'10.1136/oemed-2017-104732',pmid:'29330230',pmcid:'PMC8283944',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8283944/',design:'무작위 대조시험(예비 규모)',
-  population:'책상 업무(주 20시간 이상) 만성 요통 성인 27명(ODI 10% 초과) — 신경뿌리병증은 선정 기준에 없음',intervention:'앉는 시간 줄이기 다요소 중재: 행동 상담, 좌식·입식 책상 부착물, 손목 활동 알림 기기, 통증 인지행동치료',comparison:'중재 없음',outcome:'앉는 시간, ODI(주요), 통증',followup:'3·6개월',dose:'원문 Methods(Intervention) 확인: 하루 2시간 이상(최대 4시간) 서기, 약 30분마다 자세 변경, 30분 움직임 없으면 손목 기기 진동 알림, 2~3분 걷기 휴식 권장, 첫 대면 75~90분 + 월 1회 전화 상담(10~15분) × 6개월',grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(PMC)',
-  memo:'[연구 목적] 책상 업무 만성 요통 환자에서 앉는 시간 줄이기 중재의 효과\n[주요 결과] 업무 중 앉는 시간 감소, ODI가 대조군보다 의미 있게 개선, 통증은 유의한 차이 없음\n[한계] 27명 소규모, 자가 보고, 구성 요소별 효과 분리 불가\n[환자 적용 근거] 하루 8~10시간 앉는 이 환자의 업무환경 조정·자세 변경 간격의 간접 근거\n[환자와 차이] 간접 근거: 대상은 만성 비특이적 요통이고 신경뿌리병증 환자로 한정하지 않음, 6개월 중재'},
- {key:'dove2023',origin:ORIG3,title:'How effective are physiotherapy interventions in treating people with sciatica? A systematic review and meta-analysis',authors:['Dove L','Jones G','Kelsey LA','Cairns MC','Schmid AB'],year:'2023',journal:'European Spine Journal 32(2):517-533',doi:'10.1007/s00586-022-07356-y',pmid:'',pmcid:'PMC9925551',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9925551/',design:'체계적 문헌고찰·메타분석',
-  population:'임상 또는 영상으로 진단된 좌골신경통 환자(18편, 2699명)',intervention:'물리치료 중재(운동·도수치료 등)',comparison:'대조 중재',outcome:'통증, 기능장애',followup:'단기·중기·장기',dose:'단일 처방 수치 없음 — 해당 없음',grade:'메타분석',gradeSrc:'',pedro:'',checked:'서지·초록 확인',
-  memo:'[연구 목적] 좌골신경통에서 물리치료 중재의 효과 종합\n[주요 결과] 통증에서 대조 중재와 뚜렷한 차이가 없었고, 최소 중재와 비교한 하위분석에서만 장기 통증에 유리\n[한계] 모든 포함 연구가 높거나 불분명한 비뚤림 위험, 이질성 큼\n[환자 적용 근거] 특정 중재에 연결하지 않고, 물리치료 효과의 불확실성을 설명하는 배경 근거로만 사용\n[환자와 차이] 해당 없음(중재 연결 안 함)'}
+  population:'책상 업무 만성 요통 성인 27명 — 신경뿌리병증은 선정 기준에 없음',intervention:'앉는 시간 줄이기 다요소 중재(상담, 좌식·입식 책상, 활동 알림 기기, 통증 인지행동치료)',comparison:'중재 없음',outcome:'앉는 시간, ODI, 통증',followup:'3·6개월',
+  dose:'원문 Methods 확인: 하루 2시간 이상(최대 4시간) 서기, 약 30분마다 자세 변경, 30분 무동작 시 알림, 2~3분 걷기 휴식, 월 1회 전화 상담 × 6개월',grade:'RCT',gradeSrc:'',pedro:'',checked:'원문 확인(PMC)',
+  memo:'[연구 목적] 책상 업무 만성 요통에서 앉는 시간 줄이기의 효과\n[주요 결과] 업무 중 앉는 시간과 ODI가 대조군보다 개선, 통증은 유의한 차이 없음\n[한계] 27명, 자가 보고, 구성 요소별 효과 분리 불가\n[환자 적용 근거] ④ 업무 중 자세 변경 간격 교육의 간접 근거\n[환자와 차이] 간접 근거: 만성 비특이적 요통 대상'}
 ];
+const DEMO_EDU_PAPERS=['cpg','fernandez2015','bg2018'];
 const P=(paper,student)=>({paper,student,manualPaper:!!paper});
 const S_=student=>({paper:'',student});
+/* 핵심 중재 3개: 각 논문 수치는 '논문에서 확인한 용량'에 논문별로 나눠 적고, 환자 처방은 '환자 맞춤 임상적 제안'으로 구분 */
 const DEMO_CARDS=[
- {key:'dp',paperNone:'미확인 — Long 2004는 PMCID가 없어 원문 미확인(빈도만 Cochrane 표로 확인), Albert 2012 원문 미확인, 지침은 수치 없음',name:'방향 선호 운동(반복 폄·엎드려 팔 펴기)',category:'운동치료',problems:[0,2,1],goals:['S1','S2','L1'],support:'구두 지시',papers:['long2004','sym','cpg'],
-  purpose:'반복 폄으로 다리 증상을 허리 쪽으로 모아(중심화) 통증과 방사 증상을 줄인다.',
-  reason:'검사에서 반복 폄 시 다리 증상이 허리 쪽으로 모이는 중심화 경향이 확인되었고 굽힘에서 악화함. 방향 선호와 일치하는 운동이 반대·무방향 운동보다 좋았다는 RCT(Long 2004)와 증상 반응 기반 운동 RCT(Albert & Manniche 2012)가 근거.',
-  diff:'근거 연구는 수술 적응 수준의 중증 좌골신경통을 포함 — 이 환자는 진행성 결손이 없어 같은 원리를 더 낮은 부담으로 적용.',
-  position:'엎드린 자세에서 시작(통증이 심하면 팔꿈치 받친 자세), 업무 중에는 선 자세 허리 폄으로 대체. 적용 부위: 허리뼈(L4-5).',
-  method:'엎드려 팔을 펴 상체를 들어 허리를 펴고 1~2초 뒤 내려옴. 매 세트 후 다리 증상 위치를 확인하여 중심화되면 계속, 말초화되면 중단.',
-  equip:'매트',caution:'금기: 폄 시 다리 증상이 말초화되거나 새 근력 저하가 생길 때. 주의: 처음 며칠은 허리 중앙 통증이 일시적으로 늘 수 있음(다리 증상이 줄면 계속).',
-  progress:'중심화 유지·NRS 감소 시 업무 중 선 자세 폄(2시간마다)으로 확장, 4주 이후 증상 있을 때만 사용(자가관리).',
+ {key:'dp',name:'방향 선호 운동(반복 허리 폄: 엎드려 팔 펴기 → 선 자세 허리 폄)',category:'운동치료',problems:[0,2,1,7],goals:['S1','S2','S4','L2'],support:'시범 후 감독',papers:['harrison2024','schenk2003','long2004'],
+  purpose:'반복 허리 폄으로 다리 증상을 허리 쪽으로 모아(중심화) 통증·방사 증상을 줄이고, 업무 중 스스로 쓸 수 있는 증상 조절 방법을 만든다. 연결 평가: 반복 폄 시 중심화 경향, 굽힘 35°에서 악화, 20분 착석 시 증상 유발, NRS 5(최대 8).',
+  reason:'[선정 이유] 반복 폄에서 다리 증상이 허리 쪽으로 모이는 방향 선호가 확인되었고 굽힘·앉기에서 악화함.\n[근거 종합] 방향 선호와 일치하는 운동이 반대·무방향 운동보다 통증·약물 사용을 빠르게 줄였다(Long 2004). 신경뿌리병증으로 의뢰된 후방 내장증 환자에서 반복 움직임 운동을 5세트×10회로 시행했다(Schenk 2003). 선 자세 몸통 폄을 45초 동안 10회×5번(휴식 15초), 가정에서 하루 약 5회 시행하는 구체적 처방이 있다(Harrison 2024).\n[공통점] 세 연구 모두 증상 반응으로 방향을 정하고 하루 여러 번 자주 시행.\n[차이] 빈도는 2시간마다(Long)·하루 약 5회(Harrison), 운동량은 5세트×10회(Schenk)·10회×5번(Harrison).\n[예상 효과] 1~2주 안에 다리 증상 중심화·NRS 감소, 앉기 허용 시간 증가.',
+  diff:'Harrison 2024는 평균 53세 요통 집단(신경뿌리병증 기준 없음), Long 2004는 신경학적 결손으로 나누지 않음, Schenk 2003은 신경뿌리병증 의뢰 환자지만 원문 미확인. 이 환자는 27세·발병 2주·L5 경도 결손 → 엎드려 팔 펴기로 중심화를 먼저 확인하고, 논문의 5세트 대신 반응 확인 후 세트 수를 정함. 지속형 45초 유지는 급성 다리 증상 때문에 초기에는 쓰지 않음(환자 맞춤 임상적 제안).',
+  position:'엎드린 자세(통증이 심하면 팔꿈치 받친 자세) → 4주 이후 업무 중 선 자세 허리 폄(손을 허리 뒤에 대고). 적용 부위: 허리뼈 L4-5.',
+  method:'[수행 순서] ① 운동 전 다리 증상 위치·NRS 확인 → ② 엎드려 팔을 펴 상체를 들어 허리를 펴고 끝 범위 1~2초 후 내려옴 10회 → ③ 세트마다 증상 위치 재확인(중심화면 계속, 말초화면 중단) → ④ 4주 이후 선 자세 폄으로 대체.\n[치료사 역할] 첫 회기에 반복 움직임 검사로 방향 확인, 시범·촉진 피드백, 매 회기 L5 근력·감각과 위험신호 확인, 증상 반응으로 빈도 조절.\n[가정운동] 적용(④ 가정운동 1).',
+  equip:'매트(또는 침대), 증상 위치 기록용 몸 그림',caution:'금기: 폄에서 다리 증상이 말초화되거나 새 근력 저하·감각 저하 범위 확대가 생길 때, 마미증후군 징후. 주의: 처음 며칠은 허리 중앙 통증이 일시적으로 늘 수 있음(다리 증상이 줄면 계속).',
+  progress:'[진행] 중심화 유지·NRS 감소가 2회기 연속이면 업무 중 선 자세 폄(2~3시간마다)으로 확장, 4주 재평가에서 단기 목표 달성 시 증상 있을 때만 사용(자가관리).\n[감량] 다음 날 다리 증상이 무릎 아래로 퍼지거나 NRS가 2점 이상 높으면 세트 수를 절반으로 줄이고 엎드린 자세로 되돌림.',
   stop:'말초화가 2회 이상 반복, 새 근력 저하·감각 저하 범위 확대, 대소변·회음부 증상 → 중단하고 의학적 재평가 의뢰.',
-  reeval:'매 회기 시행 전후 NRS·증상 위치, 2·4주 허리 굽힘 AROM·SLR.',
-  dose:{freq:P('2시간마다 운동 권고(Long 2004 — Cochrane CD009790 연구특성 표)','매일 2~3시간마다(업무 중 포함) — 초기 통증으로 논문보다 간격을 약간 넓게 허용'),intensity:S_('다리 증상이 중심화되는 범위까지, 허리 중앙 통증 NRS 4 이하'),time:S_('1회 2~3분'),type:P('방향 선호와 일치하는 끝 범위 반복 운동(Long 2004), 증상 반응 기반 운동(Albert & Manniche 2012)','엎드려 팔 펴기(press-up) → 선 자세 허리 폄'),volume:S_('10회×1세트를 하루 6~8번'),reps:S_('10회'),sets:S_('1세트'),hold:S_('끝 범위 1~2초'),rest:S_('세트 사이 증상 확인 30초'),period:S_('1~4주 집중, 이후 증상 시 사용')}},
- {key:'slider',name:'좌골신경 슬라이더 운동(슬럼프 앉은 자세)',category:'신경가동술',problems:[2,4,5],goals:['S2','L3'],support:'시범 후 감독',papers:['sst','alshami','nm-ma'],
-  purpose:'신경 긴장·민감도를 낮추고 SLR 범위와 다리 증상을 개선한다.',
-  reason:'우측 SLR 45°·슬럼프·브라가드·활줄징후 양성으로 신경 긴장이 확인됨. 신경가동술 메타분석(Lin 2023)과 슬라이더 RCT(Shaheen 2025), 대조시험(Alshami 2021) 근거.',
-  diff:'Shaheen 2025 대상은 45~60세·3개월 이상 만성, Alshami 2021은 운동·감각 결손 환자를 제외 — 이 환자는 27세·발병 2주·L5 경도 결손이 있어 반복 수를 낮춰 시작하고 매 회기 신경학적 상태를 확인.',
-  position:'침대 끝에 앉은 슬럼프 자세(몸통 굽힘), 우측 다리. 적용 부위: 좌골신경 경로.',
-  method:'무릎을 펼 때 목을 뒤로 젖히고(폄), 무릎을 굽힐 때 목을 숙여 신경을 양 끝에서 번갈아 미끄러지게 함. 끝 자세에서 짧게 유지 후 복귀.',
-  equip:'높이 맞는 치료 침대 또는 의자',caution:'금기: 진행성 근력 저하, 마미증후군 징후. 주의: 저림이 운동 후 30분 이상 남거나 다음 날 증가하면 반복 수를 줄임.',
-  progress:'다음 날 악화 없음이 2회기 연속이면 세트 추가 → 4주 재평가에서 SLR 60° 이상·과민성 낮음이면 텐셔너로 진행(Alshami 2021).',
-  stop:'운동 중 다리 증상이 말초화되거나 새 근력 저하가 나타나면 중단하고 재평가.',
+  reeval:'매 회기 시행 전후 NRS·증상 위치, 2·4·8주 허리 굽힘 AROM·연속 앉기 시간.',
+  dose:{
+   freq:P('Long 2004: 2시간마다 운동 권고(Cochrane CD009790 표). Harrison 2024: 가정에서 하루 약 5회 × 2주(원문 2.5.2). Schenk 2003: 빈도 원문 미확인','치료실 주 2회 + 가정 하루 6~8번(2~3시간마다, 업무 중 포함)'),
+   intensity:P('Harrison 2024·Long 2004·Schenk 2003 모두 강도 수치 보고 없음(Harrison: 가정운동 중 통증이 생긴 3명은 중단)','다리 증상이 중심화되는 끝 범위까지, 허리 중앙 NRS 4 이하, 말초화 시 즉시 중단'),
+   time:P('Harrison 2024: 치료실 약 5분 — 반복형 45초 동안 10회 × 5번(사이 15초 휴식)(원문 2.5.1·그림 3)','1회 약 2~3분(치료실 반응 확인 때 약 5분)'),
+   type:P('Long 2004: 방향 선호와 일치하는 한 방향 끝 범위 허리 운동. Schenk 2003: 반복 움직임 반응에 따른 허리 폄(또는 엉덩이 옮긴 굽힘). Harrison 2024: 선 자세 몸통 폄(반복형·지속형)','엎드려 팔 펴기(press-up) → 4주 이후 선 자세 허리 폄'),
+   volume:P('Schenk 2003: 5세트×10회(Cochrane CD009711 표). Harrison 2024: 회기당 10회×5번(50회)','치료실 10회×3세트(30회), 가정 10회×1세트를 하루 6~8번(60~80회/일)'),
+   reps:P('Schenk 2003: 세트당 10회. Harrison 2024: 45초당 10회','10회'),
+   sets:P('Schenk 2003: 5세트. Harrison 2024: 5번','치료실 3세트, 가정 1세트'),
+   hold:P('Harrison 2024: 지속형 45초 유지(반복형은 유지 없음)','끝 범위 1~2초(급성 다리 증상으로 45초 유지는 사용하지 않음)'),
+   rest:P('Harrison 2024: 15초','세트 사이 약 30초(증상 위치 확인)'),
+   period:P('Long 2004: 2주. Harrison 2024: 2주. Schenk 2003: 3주 평가','1~4주 집중, 5~8주 증상 있을 때만 자가관리')}},
+ {key:'slider',name:'좌골신경 신경가동술(슬라이더 → 텐셔너, 슬럼프 앉은 자세)',category:'신경가동술',problems:[2,4,5,3],goals:['S2','S3','L3'],support:'시범 후 감독',papers:['alshami','sst','nm-ma'],
+  purpose:'신경 긴장·민감도를 낮추고 SLR 범위와 다리 증상을 개선한다. 연결 평가: 우측 SLR 45°(익숙한 증상 재현), 슬럼프·브라가드·활줄징후 양성, L5 피부절 감각 저하.',
+  reason:'[선정 이유] SLR·슬럼프 등 신경 긴장 검사가 양성이고 방사 증상이 주 문제.\n[근거 종합] 신경뿌리병증 RCT 20편 메타분석에서 신경가동술이 통증·기능장애를 줄였다(Lin 2023). 슬럼프 앉은 자세 슬라이더·텐셔너 10회×2세트, 세트 간 2분 휴식, 주 3회 2주(Alshami 2021). 슬럼프 자세 슬라이더가 바로 누운 자세보다 통증·기능장애 개선이 컸고, 5세트(10→30회)·끝 자세 5초·주 3회 4주로 처방했다(Shaheen 2025).\n[공통점] 슬럼프 자세, 주 3회, 견딜 수 있는 범위.\n[차이] 운동량 20회/회기(Alshami) vs 100회/회기(Shaheen), 기간 2주 vs 4주.\n[예상 효과] 4주 SLR 50° 이상, 다리 저림 빈도 감소.',
+  diff:'Alshami 2021은 운동·감각 결손 환자를 제외, Shaheen 2025는 45~60세·3개월 초과 만성 — 이 환자는 27세·발병 2주·L5 경도 결손이 있어 운동량이 적은 Alshami 처방(10회×2세트)으로 시작하고, Shaheen의 회기당 100회는 쓰지 않음. 텐셔너는 과민성이 낮아진 4주 이후에만(환자 맞춤 임상적 제안).',
+  position:'침대 끝 슬럼프 앉은 자세(목·몸통 굽힘, 엉덩·무릎 90°), 우측 다리. 적용 부위: 좌골신경 경로(허리뼈 L5 신경뿌리 ~ 종아리).',
+  method:'[수행 순서] ① 시작 전 SLR 증상 시작 각도·저림 위치 확인 → ② 슬라이더: 무릎 펴기+발등굽힘 때 목을 뒤로 젖히고, 무릎 굽히기+발바닥굽힘 때 목을 숙임(신경 양 끝 번갈아) 10회 → ③ 2분 휴식 후 1세트 더 → ④ 종료 후 SLR·저림 재확인 → ⑤ 5주부터 텐셔너(목 굽힘+무릎 폄+발등굽힘 동시) 10회×2세트 추가.\n[치료사 역할] 첫 회기 시범·움직임 범위 설정, 매 회기 운동 전후 SLR·신경학적 확인, 다음 날 반응으로 운동량 결정.\n[가정운동] 적용(④ 가정운동 2, 슬라이더만).',
+  equip:'높이 맞는 치료 침대 또는 의자, 경사계(SLR 측정)',caution:'금기: 진행성 근력 저하, 마미증후군 징후, 운동 중 말초화. 주의: 저림이 운동 후 30분 이상 남거나 다음 날 증가하면 반복 수를 줄임. 강하게 당기는 스트레칭처럼 하지 않음.',
+  progress:'[진행] 다음 날 악화 없음이 2회기 연속 → 세트 유지하며 범위 확대, 4주 재평가에서 SLR 60° 이상·과민성 낮음이면 텐셔너 추가(Alshami 2021 처방).\n[감량] 말초화·다음 날 NRS 2점 이상 증가 → 1세트로 줄이거나 1회기 중단 후 10회×1세트로 재시작.',
+  stop:'운동 중 다리 증상 말초화, 새 근력 저하, 감각 저하 범위 확대 → 중단하고 재평가·의뢰.',
   reeval:'매 회기 SLR 증상 시작 각도, 2·4·8주 SLR·슬럼프·L5 근력·감각.',
-  dose:{freq:P('주 3회 × 4주(Shaheen 2025); 주 3회 × 2주(Alshami 2021)','치료실 주 2회 + 집에서 매일 1회'),intensity:P('견딜 수 있는 통증 범위(Alshami 2021)','익숙한 당김이 가볍게 느껴지는 범위, 저림 증가 없음'),time:S_('5분'),type:P('좌골신경 슬라이더(슬럼프 자세)','슬럼프 앉은 자세 슬라이더'),volume:P('회기당 5세트 10·15·20·25·30회(Shaheen 2025); 10회×2세트(Alshami 2021)','10회×2세트로 시작(대상·경과 차이로 Shaheen 처방보다 낮춤)'),technique:P('슬라이더(양 끝 번갈아 움직임)','슬라이더'),position:P('슬럼프 자세 > 바로 누운 자세(Shaheen 2025)','슬럼프 앉은 자세'),reps:P('세트별 10~30회 / 10회','10회'),sets:P('5세트 / 2세트','2세트'),period:P('4주 / 2주','8주(4주 후 재평가)')}},
- {key:'stab',paperNone:'원문에 보고 없음(Ye 2015 Methods 확인) · 지침도 수치 없음',paperFix:{period:'12주(Ye 2015, Methods)'},name:'몸통 안정화·운동조절 운동',category:'운동치료',problems:[1,3],goals:['S3','L4'],support:'시범 후 감독',papers:['ye2015','cpg'],
-  purpose:'허리 굽힘 부하를 줄이는 몸통 조절을 익히고 환자 목표인 코어 안정화 루틴을 만든다.',
-  reason:'코어·둔근 운동조절 저하와 환자 목표(코어 안정화 습득). 디스크 탈출증 젊은 남성에서 단계별 안정화 운동이 1년 뒤 허리 통증·ODI에서 일반 운동보다 좋았던 연구(Ye 2015)와 체간 근육 활성화 운동을 권고하는 지침(George 2021).',
-  diff:'Ye 2015는 20~29세 남성(이 환자 27세 남성과 비슷), 12주·주 3회·45분이며 첫 주 레이저 병행 — 세트·반복·유지 시간이 보고되지 않아 이 수치는 임상 판단으로 정함. 이 환자는 8주 계획이고 급성기(발병 2주)라 회기 시간을 10~15분으로 줄여 시작.',
-  position:'바로 누운 자세(복부 드로잉인) → 네발 기기(버드독) → 플랭크 변형. 적용 부위: 몸통·골반.',
-  method:'숨을 편하게 쉬며 배를 가볍게 당긴 상태를 유지하고 허리 중립을 지키며 팔·다리를 움직임. 거울·촉진으로 허리 과신전·골반 흔들림 피드백.',
-  equip:'매트, 거울',caution:'주의: 허리 굽힘·비틀기가 큰 운동(윗몸일으키기 등)은 초기 제외. 숨 참기 금지.',
-  progress:'자세 유지 정확도 5회 중 4회 이상이면 유지 시간·난이도 증가(버드독 → 플랭크 → 사이드 플랭크).',
-  stop:'운동 중 다리 저림 증가·말초화.',reeval:'매 회기 수행 정확도, 2·4·8주 운동 수행 관찰·PSFS 3.',
-  dose:{freq:P('주 3회 × 12주(Ye 2015, Methods)','주 3회(치료실 2 + 집 1) × 8주'),intensity:S_('자세 유지 가능한 강도, 운동자각도 4~5/10'),time:P('회기 45분, 10분 조깅 준비운동 포함(Ye 2015)','10~15분(급성기·다른 중재와 함께 시행)'),type:P('다열근·배가로근 등척성 → 컬업·골반 브릿지·사이드 브릿지·네발 팔다리 들기·플랭크 → 공·폼롤 동적 안정화 → 일상·업무 동작 통합(Ye 2015)','복부 드로잉인, 버드독, 옆으로 누운 브릿지 → 플랭크(논문 단계 중 앞 두 단계부터)'),volume:P('세트·반복·유지 시간 보고 없음(Ye 2015) — 미확인','운동별 10회×2세트'),reps:S_('10회'),sets:S_('2세트'),hold:S_('5~10초'),rest:S_('세트 간 30~60초'),period:S_('8주')}},
- {key:'str',paperNone:'연결 논문 없음 — 근거 한계(환자 처방은 임상 판단)',name:'우측 하지 근력 강화(발등굽힘·엄지폄·엉덩관절 벌림)',category:'운동치료',problems:[3],goals:['S3','L3'],support:'구두 지시',papers:[],
-  purpose:'우측 L5 지배 근육의 근력 저하(MMT 4)를 회복한다.',
-  reason:'앞정강근·긴엄지폄근·중간볼기근 MMT 4(L5). 진행 여부를 관찰하며 저부하 저항운동으로 회복을 돕는다.',
-  diff:'근거 한계: ③ 중재 근거 검색(근력 강화 + 좌골신경통·신경뿌리병증)에서 L5 근력 저하 환자에게 이 운동을 처방한 직접 근거 논문을 찾지 못해 연결하지 않음. 일반적인 근력 강화 원칙과 환자 반응에 근거한 임상 판단(논문 근거 아님).',
-  position:'앉은 자세(발등굽힘·엄지폄, 탄력밴드), 옆으로 누운 자세(엉덩관절 벌림).',
-  method:'탄력밴드로 천천히 당기고(2초) 천천히 돌아옴(3초). 엉덩관절 벌림 시 골반 뒤로 돌지 않게 유지.',
-  equip:'탄력밴드(노란색→빨간색)',caution:'주의: 근력이 오히려 떨어지면(MMT 하락·발 끌림) 즉시 의뢰.',
-  progress:'12회×2세트를 쉽게 하면 밴드 단계 상향 또는 3세트.',stop:'근력 저하 진행, 운동 후 다리 저림 증가.',
-  reeval:'2·4·8주 MMT(같은 자세·저항 방향).',
-  dose:{freq:S_('주 3회'),intensity:S_('노란색 탄력밴드, 10~12회 가능 저항'),time:S_('10분'),type:S_('탄력밴드 발등굽힘·엄지폄, 옆으로 누운 엉덩관절 벌림'),volume:S_('운동별 10회×2세트'),reps:S_('10회'),sets:S_('2세트'),hold:S_('끝 범위 2초'),rest:S_('세트 간 1분'),period:S_('8주')}},
- {key:'func',paperNone:'직접 근거 논문 없음 — 지침(George 2021)은 처방 수치를 제시하지 않음',name:'힙힌지·일상동작 과제 훈련(세수·양말 신기·물건 들기)',category:'기능·과제 훈련',problems:[6,1],goals:['S4','L1','L4'],support:'시범 후 감독',papers:['cpg'],
-  purpose:'허리 굽힘 대신 엉덩관절을 접는 동작으로 일상 동작 시 통증을 줄이고, 단계적으로 들기·웨이트 트레이닝에 복귀한다.',
-  reason:'세수·양말 신기 시 NRS 8, 굽힘에서 악화, 환자의 웨이트 트레이닝 복귀 목표.',
-  diff:'근거 한계: 이 과제 훈련만 다룬 직접 근거 논문을 찾지 못함(Ye 2015의 마지막 단계가 일상·업무 동작 통합이지만 별도 처방 수치 없음). 과제 특이적 훈련 원칙에 따라 개별 처방(임상 판단).',
-  position:'선 자세(막대기를 등에 대고 힙힌지), 세면대 앞, 의자에 앉아 양말 신기(다리 꼬기).',
-  method:'막대기 3점 접촉(머리·등·엉덩이)을 유지하며 엉덩관절을 접음 → 세면대 동작 → 바닥 물건 들기 → 케틀벨 힙힌지(4주 이후).',
-  equip:'막대기, 세면대, 케틀벨(8kg부터, 4주 이후)',caution:'주의: 들기 과제는 다리 증상이 없을 때만 진행. 고중량 데드리프트는 8주 안에 하지 않음.',
-  progress:'과제를 NRS 3 이하·보상 없이 3회 연속 성공하면 다음 과제로(세수 → 양말 → 바닥 들기 → 케틀벨 8kg → 12kg).',
-  stop:'과제 중 다리 증상 말초화.',reeval:'매 회기 과제 성공 여부, 4·8주 PSFS 1·3.',
-  dose:{freq:S_('치료실 주 2회 + 매일 아침 실제 동작'),intensity:S_('과제 난이도 단계(위 진행 기준)'),time:S_('10분'),type:S_('힙힌지, 세수·양말 신기 과제, 들기'),volume:S_('과제별 5회×2세트'),task:S_('세수·양말 신기·바닥 물건 들기'),trials:S_('과제별 5회×2세트'),level:S_('막대기 보조 → 보조 없이 → 부하 추가'),period:S_('8주')}},
- {key:'edu',paperNone:'단일 처방 수치 없음 — 지침(George 2021)·Fernandez 2015(메타분석) 모두 교육 용량 미제시',name:'환자 교육(질환·통증·위험신호·자기관리)',category:'환자 교육',problems:[0,8,7],goals:['S1','L4'],support:'독립 수행',papers:['fernandez2015','cpg'],
-  purpose:'질환과 회복 과정을 이해하고 불안을 줄이며, 증상 악화·위험신호에 스스로 대처하게 한다.',
-  reason:'젊고 동기가 높지만 재발성 요통 병력과 주말 고중량 운동 패턴이 있어 자기관리 교육이 필요. 지침(George 2021)은 교육을 운동과 함께 권고하고, 좌골신경통에서 활동 유지 조언만 할 때보다 운동을 함께 할 때 단기 다리 통증이 조금 더 줄었음(Fernandez 2015) → 교육은 운동과 함께 제공.',
-  diff:'지침의 교육 권고는 다양한 요통 대상 — 이 환자는 신경뿌리병증이라 위험신호 교육을 강화.',
-  position:'앉은 자세 면담, 그림 자료.',method:'설명 → 환자가 자기 말로 다시 설명(teach-back) → 가정운동 시범·재시범.',
-  equip:'디스크·신경뿌리 그림, 가정운동 안내문',caution:'겁을 주는 표현("디스크가 터졌다") 대신 회복 가능성을 함께 설명.',
-  progress:'이해 확인 후 자기관리 계획을 환자가 직접 세우도록 전환.',stop:'해당 없음',reeval:'매 회기 이해 확인, 4·8주 위험신호 teach-back.',
-  dose:{freq:S_('첫 2회기 집중, 이후 매 회기 5분 복습'),intensity:S_('쉬운 말, 그림 활용'),time:S_('첫 회 15분, 이후 5분'),method:S_('구두 설명·그림·시범·안내문'),volume:S_('8주 동안 약 12회, 총 약 75분'),progression:S_('질환 이해 → 증상 조절 → 자기관리 계획 → 재발 예방'),topic:S_('디스크·신경뿌리, 통증 이해, 활동 유지, 위험신호, 업무 자세'),period:S_('8주'),check:S_('teach-back, 가정운동 재시범')}},
- {key:'ergo',name:'업무환경 조정(의자·모니터·자세 변경 일정)',category:'환경·인체공학적 조정',problems:[7,6],goals:['S4','L2'],support:'독립 수행',papers:['bg2018'],
-  purpose:'장시간 앉는 업무에서 신경뿌리 부하를 줄이고 앉기 허용 시간을 늘린다.',
-  reason:'하루 8~10시간 앉는 업무, 모니터·의자 인체공학 미비(환경 요인), 20분 착석에서 증상 유발.',
-  diff:'간접 근거: Barone Gibbs 2018은 책상 업무 만성 요통 성인 27명 대상이며 신경뿌리병증 환자로 한정하지 않음(통증 차이는 유의하지 않고 ODI만 개선). 앉는 시간 줄이기·자세 변경 간격의 원리만 가져오고, 알람 간격은 이 환자의 착석 증상 유발 시간(20분)에 맞춤.',position:'환자 업무 책상(사진·문진으로 확인).',
-  method:'의자 높이(엉덩이가 무릎보다 약간 높게), 허리 받침, 모니터 눈높이, 20~30분 알람으로 일어나 선 자세 폄·걷기.',
-  equip:'허리 받침, 모니터 받침, 알람 앱',caution:'해당 없음',progress:'앉기 시간이 늘면 알람 간격을 30→45분으로 늘림.',stop:'해당 없음',reeval:'2·4·8주 업무 일지(연속 앉기 시간·휴식 횟수).',
-  dose:{content:P('서기 하루 2시간 이상(최대 4시간), 약 30분마다 자세 변경, 30분 무동작 시 알림, 2~3분 걷기 휴식(Barone Gibbs 2018, Methods)','의자·허리 받침·모니터 조정 + 20~30분 알람으로 일어나 선 자세 폄·걷기'),setting:P('책상 업무 사무실, 좌식·입식 책상 부착물(Barone Gibbs 2018)','사무실 및 재택 책상(입식 책상 없음 — 일어나서 걷기로 대체)'),freq:P('첫 대면 75~90분 + 월 1회 전화 상담(Barone Gibbs 2018)','2주마다 업무 일지 점검'),period:P('6개월(Barone Gibbs 2018)','8주(이후 자가 유지)')}}
+  dose:{
+   freq:P('Alshami 2021: 주 3회 × 2주(6회). Shaheen 2025: 주 3회 × 4주','치료실 주 2회 + 가정 매일 1회'),
+   intensity:P('Alshami 2021: 견딜 수 있는 통증 범위. Shaheen 2025: 강도 기준 보고 없음','익숙한 당김이 가볍게 느껴지는 범위, 저림 증가 없음, 운동 중 NRS 상승 2점 미만'),
+   time:P('Shaheen 2025: 끝 자세 5초 유지, 세트 간 1~2분 휴식. Alshami 2021: 세트 간 2분 휴식(운동 시간 자체 보고 없음, TENS 15분은 운동 아님)','약 5분(끝 자세 유지 없이 부드럽게 왕복, 세트 간 1~2분 휴식)'),
+   type:P('Alshami 2021: 슬라이더 또는 텐셔너(슬럼프 앉은 자세). Shaheen 2025: 좌골신경 슬라이더(슬럼프 또는 바로 누운 자세)','슬럼프 앉은 자세 슬라이더 → 4주 후 텐셔너 추가'),
+   volume:P('Alshami 2021: 10회×2세트(회기당 20회). Shaheen 2025: 5세트 10·15·20·25·30회(회기당 100회)','10회×2세트(회기당 20회), 주당 약 140회(치료실 2 + 가정 5)'),
+   technique:P('Alshami 2021: 슬라이더 = 목 폄+무릎 폄+발등굽힘 ↔ 목 굽힘+무릎 굽힘+발바닥굽힘, 텐셔너 = 목 굽힘+무릎 폄+발등굽힘 동시. Shaheen 2025: 슬라이더','슬라이더(Alshami 방식) → 5주부터 텐셔너 추가'),
+   position:P('Alshami 2021: 침대 끝 슬럼프 앉은 자세(목·몸통 굽힘, 엉덩·무릎 90°). Shaheen 2025: 슬럼프 자세가 바로 누운 자세보다 우수','침대 끝 슬럼프 앉은 자세, 우측 다리, 증상 없는 범위까지만'),
+   reps:P('Alshami 2021: 세트당 10회. Shaheen 2025: 세트별 10→30회','10회(첫 회기 10회×1세트로 반응 확인)'),
+   sets:P('Alshami 2021: 2세트. Shaheen 2025: 5세트','2세트'),
+   period:P('Alshami 2021: 2주. Shaheen 2025: 4주. Lin 2023: 연구마다 달라 단일 기간 없음','8주(1~4주 슬라이더, 5~8주 슬라이더+텐셔너)')}},
+ {key:'stab',name:'운동조절·몸통 안정화 운동(드로잉인 → 허리 중립 유지 동작 → 힙힌지 기능 과제)',category:'운동치료',problems:[1,6,3,7],goals:['S3','S4','L1','L4'],support:'시범 후 감독',papers:['maher2026','ye2015'],
+  purpose:'허리 중립을 유지한 채 움직이는 운동조절을 회복해 굽힘 부하를 줄이고, 세수·양말 신기·물건 들기·웨이트 트레이닝 복귀로 연결한다. 연결 평가: 굽힘에서 악화, 세수·양말 신기 NRS 8, 코어·둔근 운동조절 저하, 환자 목표(코어 안정화 습득·웨이트 복귀).',
+  reason:'[선정 이유] 굽힘 동작에서 통증이 늘고 일상 동작 시 허리를 숙이는 움직임 패턴, 환자의 웨이트 트레이닝 복귀 목표.\n[근거 종합] L4-5·L5-S1 신경뿌리병증 환자에게 기존 치료에 운동조절 재훈련(약 10회·약 10초 유지·운동당 2~3분, 3세트 연속 성공 시 진행, 가정 하루 3회)을 더하자 통증·ODI가 더 좋아졌다(Maher Ezzat 2026). 20~29세 남성 디스크 탈출증에서 단계별 안정화 운동(주 3회·45분·12주)이 1년 뒤 허리 통증·ODI에서 일반 운동보다 좋았다(Ye 2015).\n[공통점] 등척성 조절 → 허리 중립 유지 움직임 → 일상·기능 동작 통합의 단계 구성.\n[차이] 6주·30분(Maher Ezzat) vs 12주·45분(Ye), 반복·유지 수치는 Maher Ezzat만 보고.\n[예상 효과] 4주 운동 정확 수행·앉기 40분, 8주 세수·양말 독립 수행과 가벼운 웨이트 복귀.',
+  diff:'Maher Ezzat 2026은 35~50세 만성(>3개월)·회기 90분(운동조절 30분), Ye 2015는 12주·첫 주 레이저 병행. 이 환자는 27세·발병 2주로 Ye 집단과 나이·성별이 비슷하지만 급성기라 10~15분·가정 하루 1~2회로 시작. 앉아서 무릎 펴기는 슬럼프 양성 환자에게 신경 긴장을 줄 수 있어 허리 중립·다리 증상 확인 후에만 사용. 케틀벨 부하는 논문에 없는 환자 맞춤 임상적 제안.',
+  position:'1단계 바로 누운 자세(무릎 세움) → 2단계 네발 기기·앉은 자세 → 3단계 선 자세(힙힌지). 적용 부위: 몸통·골반(허리 중립).',
+  method:'[수행 순서] ① 숨을 편하게 쉬며 배를 가볍게 당기기(드로잉인) 10초 유지 10회 → ② 네발 기기 팔·다리 들기, 앉아서 허리 중립 유지하며 한쪽씩 무릎 펴기 → ③ 앉아서·서서 엉덩관절을 접어 앞으로 기울이기(힙힌지) → ④ 앉았다 일어서기, 세수·양말·바닥 물건 들기 과제 → ⑤ 케틀벨 힙힌지(5주 이후).\n[치료사 역할] 촉진·거울로 허리 중립 피드백, 3세트 연속 정확 수행 시 다음 단계 결정, 피드백·지지를 점차 줄임.\n[가정운동] 적용(④ 가정운동 3, 1~2개 운동).',
+  equip:'매트, 거울, 막대기(힙힌지), 케틀벨 8→12kg(5주 이후)',caution:'금기: 운동 중 다리 저림 증가·말초화. 주의: 숨 참기 금지, 초기에 윗몸일으키기처럼 허리를 크게 굽히는 운동 제외, 고중량 데드리프트는 8주 안에 하지 않음.',
+  progress:'[진행] 허리 중립을 지키며 3세트 연속 성공(Maher Ezzat 2026 기준) → 다음 단계·유지 시간 5→10초·세트 2→3, 지지·피드백 감소.\n[감량] 다음 날 NRS 2점 이상 증가·다리 증상 증가 → 이전 단계로 되돌리고 세트를 줄임.',
+  stop:'운동 중 다리 증상 말초화, 새 근력 저하 → 중단하고 재평가.',
+  reeval:'매 회기 수행 정확도(5회 중 정확 수행 수), 4·8주 PSFS 1·3, 세수·양말 신기 NRS, 연속 앉기 시간.',
+  dose:{
+   freq:P('Maher Ezzat 2026: 주 3회 × 6주(18회) + 가정 1~2개 운동 하루 3회. Ye 2015: 주 3회 × 12주(첫 달 주 2회 감독)','치료실 주 2회 + 가정 1~2개 운동 하루 1회(4주 후 하루 2회)'),
+   intensity:P('Maher Ezzat 2026: 천천히, 낮은 노력(움직임 질 강조, 저항 아님). Ye 2015: 강도 보고 없음','낮은 노력(운동자각도 3~4/10), 허리 중립 유지 가능 범위, 다리 저림 증가 없음'),
+   time:P('Maher Ezzat 2026: 운동조절 회기당 30분, 운동당 약 2~3분. Ye 2015: 회기 45분(10분 조깅 준비운동 포함)','10~15분(운동당 2~3분) — 같은 회기에 다른 두 중재를 함께 함'),
+   type:P('Maher Ezzat 2026: 서서 몸통 기울이기·앉아서 무릎 펴기·앉아서 힙힌지 앞으로 기울이기(허리 중립), 기능 과제로 진행. Ye 2015: 다열근·배가로근 등척성 → 컬업·브리지·사이드 브리지·네발 팔다리 들기·플랭크 → 공·폼롤 → 일상·업무 동작','1단계(1~2주) 드로잉인 → 2단계(3~4주) 네발 팔·다리 들기, 앉아서 허리 중립 무릎 펴기 → 3단계(5~8주) 힙힌지·앉았다 일어서기·세수/양말/들기 과제·케틀벨 힙힌지'),
+   volume:P('Maher Ezzat 2026: 세트당 약 10회, 진행 기준 3세트 연속; 드로잉인 3세트×10회. Ye 2015: 보고 없음','운동별 10회×2세트(회기당 2~3개 운동, 40~60회) → 3세트'),
+   reps:P('Maher Ezzat 2026: 세트당 약 10회(드로잉인 10회)','10회'),
+   sets:P('Maher Ezzat 2026: 3세트 연속 성공 시 진행, 드로잉인 3세트. Ye 2015: 보고 없음','2세트 → 3세트'),
+   hold:P('Maher Ezzat 2026: 약 10초 등척 유지(드로잉인 10초). Ye 2015: 보고 없음','5초로 시작 → 10초'),
+   rest:P('Maher Ezzat 2026: 휴식 포함, 시간 미보고. Ye 2015: 보고 없음','세트 간 30~60초(논문 미보고 — 임상 판단)'),
+   period:P('Maher Ezzat 2026: 6주. Ye 2015: 12주','8주')}}
 ];
 const DEMO_HOMES=[
- {name:'엎드려 팔 펴기(방향 선호 운동)',card:'dp',method:'엎드려 팔을 펴 상체를 들어 허리를 편 뒤 1~2초 후 내려오기. 다리 증상이 허리 쪽으로 모이면 계속, 다리 끝으로 퍼지면 멈추기.',reps:'10회×1세트',freq:'하루 6~8번(2~3시간마다)'},
- {name:'좌골신경 슬라이더(앉아서)',card:'slider',method:'침대 끝에 등을 구부리고 앉아 무릎을 펼 때 고개를 들고, 무릎을 굽힐 때 고개를 숙이기. 당김이 가볍게 느껴지는 범위까지만.',reps:'10회×2세트',freq:'하루 1회'},
- {name:'복부 드로잉인·버드독',card:'stab',method:'배를 가볍게 당긴 채 숨을 쉬고, 네발 기기 자세에서 반대 팔·다리를 뻗어 5초 유지. 허리가 꺼지지 않게.',reps:'운동별 10회×2세트',freq:'주 3회(격일)'},
- {name:'탄력밴드 발등굽힘·옆으로 누워 다리 벌리기',card:'str',method:'밴드를 발등에 걸어 천천히 당기기, 옆으로 누워 위쪽 다리를 골반이 뒤로 돌지 않게 들어 올리기.',reps:'운동별 10회×2세트',freq:'주 3회'},
- {name:'힙힌지 연습(막대기)',card:'func',method:'막대기를 등에 대고 머리·등·엉덩이를 붙인 채 엉덩관절을 접어 인사하듯 숙이기. 세수할 때 같은 동작 사용.',reps:'5회×2세트',freq:'매일 아침'}
+ {name:'엎드려 팔 펴기 → 선 자세 허리 폄',card:'dp',method:'엎드려 팔을 펴 상체를 들어 허리를 편 뒤 1~2초 후 내려오기. 다리 증상이 허리 쪽으로 모이면 계속, 다리 끝으로 퍼지면 멈추기. 4주 이후 업무 중에는 선 자세로 손을 허리 뒤에 대고 허리 펴기.',reps:'10회×1세트',freq:'하루 6~8번(2~3시간마다) → 4주 이후 증상 있을 때만'},
+ {name:'좌골신경 슬라이더(침대 끝에 앉아서)',card:'slider',method:'침대 끝에 등을 구부리고 앉아 무릎을 펴고 발등을 당길 때 고개를 들고, 무릎을 굽힐 때 고개를 숙이기. 당김이 가볍게 느껴지는 범위까지만.',reps:'10회×2세트(세트 간 1~2분 휴식)',freq:'매일 1회'},
+ {name:'드로잉인 → 허리 중립 힙힌지',card:'stab',method:'1~2주: 누워서 배를 가볍게 당기고 숨 쉬며 5~10초 유지. 3주 이후: 막대기를 등에 대고 머리·등·엉덩이를 붙인 채 엉덩관절을 접어 인사하듯 숙이기(세수할 때 같은 동작).',reps:'10회×2세트',freq:'하루 1회(4주 이후 하루 2회)'}
 ];
 const DEMO_EDU={
- disease:'허리뼈 4-5번 사이의 원반(디스크) 일부가 밀려 나와 오른쪽 L5 신경뿌리를 자극하고 있습니다. 그래서 허리 통증과 함께 엉덩이·허벅지 뒤·종아리 바깥쪽 저림, 발등 감각 둔함, 발목·엄지를 드는 힘의 약간의 저하가 생겼습니다. 많은 경우 몇 주에서 몇 달에 걸쳐 증상이 줄어들며, 무리하지 않는 범위에서 움직이고 운동하는 것이 회복에 도움이 됩니다. 회복은 좋아졌다 나빠졌다를 반복할 수 있습니다.\n[통증 이해] 통증이 있다고 해서 디스크가 더 다치고 있다는 뜻은 아닙니다. 다리 증상이 허리 쪽으로 모이면(중심화) 좋아지는 신호이고, 다리 끝으로 퍼지면(말초화) 그 동작을 줄여야 한다는 신호입니다.',
- adjust:'• 앉아서 일할 때 20~30분마다 일어나 선 자세로 허리를 펴거나 1~2분 걷습니다(알람 사용).\n• 의자는 엉덩이가 무릎보다 약간 높게, 허리 받침을 쓰고 모니터는 눈높이로 맞춥니다.\n• 세수·양말 신기·물건 들기는 허리 대신 엉덩관절을 접는 동작(힙힌지)으로 합니다. 양말은 의자에 앉아 다리를 꼬아 신습니다.\n• 무거운 물건은 몸 가까이 붙여 들고, 주말 고중량 운동은 치료사와 정한 단계에 따라 다시 시작합니다(8주 안에는 고중량 데드리프트 제외).\n• 평일에도 하루 20~30분 걷기로 활동량을 나눠서 유지합니다.',
- caution:'• 운동 중이나 후에 다리 저림이 무릎 아래·발끝 쪽으로 더 퍼지면(말초화) 그 운동을 멈추고 다음 방문 때 알려 주세요.\n• 운동 후 허리 중앙 통증이 조금 늘어도 다리 증상이 줄어들면 계속해도 됩니다. 다음 날까지 통증이 2점 이상 늘어 있으면 횟수를 절반으로 줄입니다.\n• 숨을 참지 말고, 허리를 크게 구부리거나 비트는 운동(윗몸일으키기 등)은 당분간 피합니다.\n• 운동 순응도 확인: 가정운동 일지에 매일 체크하고 매 방문 때 함께 확인합니다.',
- worse:'• 대소변 조절이 어려워짐, 항문 주변(안장 부위) 감각이 둔해짐, 다리 힘이 빠르게 약해짐(발이 끌림), 양쪽 다리 증상 → 즉시 병원(응급실)에 갑니다.\n• 통증이 심해졌지만 위 증상이 없으면: 엎드려 쉬기, 엎드려 팔 펴기 몇 회, 짧게 자주 걷기로 조절하고 1~2일 활동량을 줄입니다. 3일 이상 나빠지면 담당 치료사에게 연락합니다.\n• 의료기관 재평가가 필요한 증상: 저림 범위가 넓어짐, 발등·엄지 힘이 더 약해짐, 밤에 잠을 깰 정도의 통증, 열·체중 감소.'
+ disease:'허리뼈 4-5번 사이의 원반(디스크) 일부가 밀려 나와 오른쪽 L5 신경뿌리를 자극하고 있습니다. 그래서 허리 통증과 함께 엉덩이·허벅지 뒤·종아리 바깥쪽 저림, 발등 감각 둔함, 발목·엄지를 드는 힘의 약간의 저하가 생겼습니다. 많은 경우 몇 주에서 몇 달에 걸쳐 증상이 줄어들며, 무리하지 않는 범위에서 움직이고 운동하는 것이 회복에 도움이 됩니다(교육은 운동과 함께 제공: George 2021, Fernandez 2015). 회복은 좋아졌다 나빠졌다를 반복할 수 있습니다.\n[통증·증상 관리] 통증이 있다고 해서 디스크가 더 다치고 있다는 뜻은 아닙니다. 다리 증상이 허리 쪽으로 모이면(중심화) 좋아지는 신호이고, 다리 끝으로 퍼지면(말초화) 그 동작을 줄여야 한다는 신호입니다. 증상이 올라오면 엎드려 팔 펴기(가정운동 1)를 먼저 합니다.',
+ adjust:'[일상생활 관리] 세수·양말 신기·물건 들기는 허리 대신 엉덩관절을 접는 동작(힙힌지)으로 합니다. 양말은 의자에 앉아 다리를 꼬아 신습니다. 무거운 물건은 몸 가까이 붙여 듭니다.\n[업무·활동량 조절] 앉아서 일할 때 20~30분마다 일어나 선 자세로 허리를 펴거나 1~2분 걷습니다(알람 사용, 간접 근거: Barone Gibbs 2018 — 약 30분마다 자세 변경). 의자는 엉덩이가 무릎보다 약간 높게, 허리 받침을 쓰고 모니터는 눈높이로 맞춥니다. 평일에도 하루 20~30분 걷기로 활동량을 나눠 유지하고, 주말 고중량 운동은 치료사와 정한 단계(케틀벨 힙힌지)부터 다시 시작합니다.\n[가정운동 FITT-VP] ① 팔 펴기 10회×1세트, 하루 6~8번 ② 슬라이더 10회×2세트, 매일 1회 ③ 드로잉인·힙힌지 10회×2세트, 하루 1회(4주 후 2회) — 운동 강도는 다리 저림이 늘지 않는 범위.',
+ caution:'[환자별 주의사항·운동 중단 기준] 운동 중이나 후에 다리 저림이 무릎 아래·발끝 쪽으로 더 퍼지면(말초화) 그 운동을 멈추고 다음 방문 때 알려 주세요. 운동 후 허리 중앙 통증이 조금 늘어도 다리 증상이 줄어들면 계속해도 됩니다. 다음 날까지 통증이 2점 이상 늘어 있으면 횟수를 절반으로 줄입니다. 숨을 참지 말고, 허리를 크게 구부리거나 비트는 운동(윗몸일으키기 등)은 당분간 피합니다.\n[순응도 확인] 가정운동 일지에 매일 체크하고 매 방문 때 함께 확인하며, 운동을 다시 시범으로 보여 주게 합니다(teach-back).',
+ worse:'[의료기관 재평가가 필요한 증상] 대소변 조절이 어려워짐, 항문 주변(안장 부위) 감각이 둔해짐, 다리 힘이 빠르게 약해짐(발이 끌림), 양쪽 다리 증상 → 즉시 병원(응급실)에 갑니다. 저림 범위가 넓어짐, 발등·엄지 힘이 더 약해짐, 밤에 잠을 깰 정도의 통증, 열·체중 감소 → 담당 의사 재평가.\n[자가관리] 위 증상 없이 통증만 심해지면: 엎드려 쉬기, 엎드려 팔 펴기 몇 회, 짧게 자주 걷기로 조절하고 1~2일 활동량을 줄입니다. 3일 이상 나빠지면 담당 치료사에게 연락합니다.'
 };
-/* 회기 기록 — 모두 발표용 가상 시뮬레이션 */
+/* 회기 기록 — 모두 가상 시뮬레이션(실제 환자 결과가 아님) */
 const DEMO_SESS=[
- {date:'2022-12-26',pre:5,post:4,func:'아침 세수 시 NRS 7, 20분 앉으면 우측 종아리까지 저림',home:'첫 회기라 해당 없음',next:'—',imm:'엎드려 팔 펴기 3세트 후 종아리 저림이 엉덩이 쪽으로 모임(중심화)',done:['dp','slider','stab','edu','ergo'],dev:{slider:'처음이라 10회×1세트만 시행(반응 확인)'},meas:{painNow:5},
-  S:'"앉아 있으면 20분쯤부터 다리가 저려요."',O:'엎드려 팔 펴기 10회×3세트 후 저림이 오른쪽 엉덩이까지로 모임. 슬라이더 10회×1세트 후 증상 변화 없음. L5 근력·감각 변화 없음.',A:'방향 선호(폄) 반응 확인. 교육 이해 양호.',P:'가정운동 3가지 시작(팔 펴기·슬라이더·드로잉인), 2회기에 반응 확인.'},
- {date:'2022-12-29',pre:5,post:4,func:'세수 시 NRS 6',home:'팔 펴기 하루 4~5번, 슬라이더 매일 수행',next:'운동 다음 날 악화 없음',imm:'중심화 유지',done:['dp','slider','stab','func','edu'],dev:{},meas:{painNow:5},S:'"팔 펴기를 하면 다리 저림이 줄어드는 느낌이에요."',O:'힙힌지 막대기 연습 시작(보상 2회 교정). 슬라이더 10회×2세트로 증량.',A:'반응 양호, 처방 유지.',P:'힙힌지를 세수 동작에 적용.'},
- {date:'2023-01-02',pre:7,post:6,func:'연휴 중 하루 10시간 코딩 후 우측 종아리 가쪽까지 저림 증가, 아침 세수 NRS 8',home:'연휴 중 이틀 빠뜨림',next:'연휴 중 오래 앉은 뒤 악화',imm:'팔 펴기 후 저림이 무릎 위까지만 줄어듦(부분 중심화)',done:['dp','edu','ergo'],dev:{slider:'다리 증상 악화로 이번 회기 생략',stab:'통증 증가로 드로잉인만 시행'},meas:{painNow:7},adverse:'없음',
-  S:'"연휴에 밤새 코딩했더니 다리가 더 저려요."',O:'증상이 종아리 가쪽까지 말초화. 우측 앞정강근·긴엄지폄근 MMT 4(변화 없음), L5 감각 범위 변화 없음, 대소변·회음부 증상 없음(직접 문진).',A:'신경학적 악화 없는 일시적 증상 악화(장시간 앉기 부하). 운동량 감량 필요.',P:'⑥에서 감량 판단: 슬라이더 일시 중단, 팔 펴기 빈도 증가, 앉기 20분마다 일어나기 재교육.'},
- {date:'2023-01-05',pre:5,post:4,func:'세수 NRS 6, 앉기 25분',home:'팔 펴기 2시간마다, 알람 사용 시작',next:'3일간 저림이 다시 무릎 위로 줄어듦',imm:'중심화 회복',done:['dp','slider','stab','edu'],dev:{slider:'10회×1세트로 감량해 재시작'},meas:{painNow:5},S:'"알람 맞춰서 일어나니까 덜 저려요."',O:'슬라이더 10회×1세트 후 증상 변화 없음, 다음 날 악화 없음 확인 예정.',A:'감량 후 회복.',P:'다음 회기 2주 재평가.'},
- {date:'2023-01-09',pre:4,post:3,func:'세수 NRS 5, 앉기 30분',home:'대부분 수행(일지 6/7일)',next:'악화 없음',imm:'굽힘 범위 증가',done:['dp','slider','stab','str','func','edu'],dev:{},meas:{painNow:4,flex:42,slrR:55,mmtTA:4,mmtEHL:4,mmtGM:4,sit:30},
-  S:'"아침이 많이 편해졌어요."',O:'2주 재평가: 허리 굽힘 42°, SLR 55°, MMT 변화 없음(4), 연속 앉기 30분.',A:'STG 순조. 신경학적 상태 안정.',P:'⑥에서 진행 판단: 슬라이더 2세트, 하지 근력 운동 추가, 안정화 버드독으로 진행.'},
- {date:'2023-01-12',pre:4,post:3,func:'양말 신기 NRS 4',home:'계획대로 수행',next:'악화 없음',imm:'변화 없음',done:['dp','slider','stab','str','func','edu'],dev:{},meas:{painNow:4},S:'"양말은 앉아서 다리 꼬아 신으니 괜찮아요."',O:'버드독 정확 수행 4/5.',A:'진행 중.',P:'유지.'},
- {date:'2023-01-16',pre:3,post:2,func:'세수 NRS 3, 앉기 35분',home:'계획대로 수행',next:'악화 없음',imm:'SLR 당김 감소',done:['dp','slider','stab','str','func','edu'],dev:{},meas:{painNow:3},S:'"다리 저림은 오후에 가끔만 있어요."',O:'힙힌지로 바닥 물건 들기(가벼운 상자) 보상 없이 수행.',A:'과제 단계 진행 가능.',P:'4주 중간평가 준비.'},
- {date:'2023-01-19',pre:3,post:2,func:'세수·양말 NRS 3, 앉기 40분, 업무 중 휴식 2회',home:'계획대로 수행(일지 7/7일)',next:'악화 없음',imm:'—',done:['dp','slider','stab','str','func','edu','ergo'],dev:{},meas:{painNow:3,painMax:5,lbpq:18,flex:48,slrR:62,mmtTA:5,mmtEHL:4,mmtGM:4,sit:40,psfs1:6,psfs2:4,psfs3:2},
-  S:'"헬스장에 다시 가고 싶어요."',O:'4주 중간평가: NRS 3/최대 5, 요통 설문 18/75, 굽힘 48°, SLR 62°, 앞정강근 5·긴엄지폄근 4·중간볼기근 4, 앉기 40분, PSFS 6/4/2.',A:'단기 목표 4개 달성. 과민성 낮아짐 → 프로그램 변경(텐셔너, 케틀벨 힙힌지 도입).',P:'⑥에서 변경 판단 후 ③ 프로그램 v2 적용.'},
- {date:'2023-01-26',pre:3,post:2,func:'케틀벨 8kg 힙힌지 첫 시도 후 다음 날 허리 근육통(다리 증상 없음)',home:'대부분 수행',next:'근육통 1일 후 회복',imm:'텐셔너 후 당김 일시 증가, 5분 내 회복',done:['slider','stab','str','func','edu'],dev:{},meas:{painNow:3},S:'"케틀벨 하고 다음 날 허리가 뻐근했어요."',O:'텐셔너 10회×2세트 후 SLR 변화 없음, 말초화 없음.',A:'근육통은 예상 범위.',P:'8kg 유지 2주 후 12kg 검토.'},
- {date:'2023-02-02',pre:2,post:2,func:'앉기 50분',home:'계획대로 수행',next:'악화 없음',imm:'변화 없음',done:['slider','stab','str','func','edu'],dev:{},meas:{painNow:2,sit:50},S:'"회의가 길어도 견딜 만해요."',O:'플랭크 20초×3 정확 수행.',A:'유지.',P:'유지.'},
- {date:'2023-02-09',pre:3,post:2,func:'마감 주간 하루 11시간 근무, 오후에 우측 엉덩이 저림 재발(무릎 위까지)',home:'일부만 수행(주 2회)',next:'마감 주간 운동 줄어듦',imm:'팔 펴기 후 저림 소실',done:['dp','slider','stab','func','edu','ergo'],dev:{dp:'증상 재발로 이번 주 다시 하루 4번 사용'},meas:{painNow:3},
-  S:'"마감이라 운동을 거의 못 했어요."',O:'L5 근력·감각 변화 없음. 업무 일지상 휴식 알람을 끔.',A:'업무 부하에 따른 경미한 증상 재발, 신경학적 악화 없음. 자기관리 전략으로 조절됨.',P:'⑥에서 유지 판단: 마감 주간용 짧은 운동(5분) 계획, 알람 재설정.'},
- {date:'2023-02-16',pre:2,post:2,func:'세수·양말 NRS 2, 앉기 55분, 케틀벨 12kg 힙힌지 10회×2세트',home:'대부분 수행(주 3회)',next:'악화 없음',imm:'—',done:['slider','stab','str','func','edu','ergo'],dev:{},meas:{painNow:2,painMax:4,lbpq:11,flex:55,slrR:70,mmtTA:5,mmtEHL:4,mmtGM:5,sit:55,psfs1:8,psfs2:6,psfs3:5},
+ {date:'2022-12-26',pre:5,post:4,func:'아침 세수 시 NRS 7, 20분 앉으면 우측 종아리까지 저림',home:'첫 회기라 해당 없음',next:'—',imm:'엎드려 팔 펴기 3세트 후 종아리 저림이 엉덩이 쪽으로 모임(중심화)',done:['dp','slider','stab'],dev:{slider:'처음이라 10회×1세트만 시행(반응 확인)',stab:'1단계 드로잉인 5초×10회×2세트'},meas:{painNow:5},
+  S:'"앉아 있으면 20분쯤부터 다리가 저려요."',O:'엎드려 팔 펴기 10회×3세트 후 저림이 오른쪽 엉덩이까지로 모임. 슬라이더 10회×1세트 후 SLR 45°→47°, 증상 변화 없음. 드로잉인 5초 유지 가능. L5 근력·감각 변화 없음. 질환·위험신호 교육 15분.',A:'방향 선호(폄) 반응 확인. 교육 이해 양호.',P:'가정운동 3가지 시작(팔 펴기 하루 6~8번, 슬라이더 매일 10회×1세트, 드로잉인 하루 1회), 2회기에 다음 날 반응 확인.'},
+ {date:'2022-12-29',pre:5,post:4,func:'세수 시 NRS 6',home:'팔 펴기 하루 4~5번, 슬라이더 매일 수행',next:'운동 다음 날 악화 없음',imm:'중심화 유지',done:['dp','slider','stab'],dev:{stab:'드로잉인 5초×10회×2세트'},meas:{painNow:5},S:'"팔 펴기를 하면 다리 저림이 줄어드는 느낌이에요."',O:'슬라이더 10회×2세트로 증량(Alshami 처방량), 운동 후 저림 증가 없음. 드로잉인 정확 수행 4/5.',A:'반응 양호, 처방대로 진행.',P:'가정 슬라이더 10회×2세트로 변경.'},
+ {date:'2023-01-02',pre:7,post:6,func:'연휴 중 하루 10시간 코딩 후 우측 종아리 가쪽까지 저림 증가, 아침 세수 NRS 8',home:'연휴 중 이틀 빠뜨림',next:'연휴 중 오래 앉은 뒤 악화',imm:'팔 펴기 후 저림이 무릎 위까지만 줄어듦(부분 중심화)',done:['dp','stab'],dev:{slider:'다리 증상 악화로 이번 회기 생략',stab:'통증 증가로 드로잉인 1세트만 시행',dp:'2시간마다로 빈도 증가 교육'},meas:{painNow:7},adverse:'없음',
+  S:'"연휴에 밤새 코딩했더니 다리가 더 저려요."',O:'증상이 종아리 가쪽까지 말초화. 우측 앞정강근·긴엄지폄근 MMT 4(변화 없음), L5 감각 범위 변화 없음, 대소변·회음부 증상 없음(직접 문진).',A:'신경학적 악화 없는 일시적 증상 악화(장시간 앉기 부하). 운동량 감량 필요.',P:'⑥에서 감량 판단: 슬라이더 일시 중단, 팔 펴기 2시간마다, 앉기 20분마다 일어나기 재교육.'},
+ {date:'2023-01-05',pre:5,post:4,func:'세수 NRS 6, 앉기 25분',home:'팔 펴기 2시간마다, 알람 사용 시작',next:'3일간 저림이 다시 무릎 위로 줄어듦',imm:'중심화 회복',done:['dp','slider','stab'],dev:{slider:'10회×1세트로 감량해 재시작',stab:'드로잉인 5초×10회×2세트'},meas:{painNow:5},S:'"알람 맞춰서 일어나니까 덜 저려요."',O:'슬라이더 10회×1세트 후 증상 변화 없음. 드로잉인 정확 수행 5/5.',A:'감량 후 회복.',P:'다음 회기 2주 재평가, 다음 날 악화 없으면 슬라이더 2세트.'},
+ {date:'2023-01-09',pre:4,post:3,func:'세수 NRS 5, 앉기 30분',home:'대부분 수행(일지 6/7일)',next:'악화 없음',imm:'굽힘 범위 증가',done:['dp','slider','stab'],dev:{stab:'2단계 시작: 네발 팔·다리 들기 5초×10회×2세트'},meas:{painNow:4,flex:42,slrR:55,mmtTA:4,mmtEHL:4,mmtGM:4,sit:30},
+  S:'"아침이 많이 편해졌어요."',O:'2주 재평가: 허리 굽힘 42°, SLR 55°, MMT 변화 없음(4), 연속 앉기 30분. 드로잉인 3세트 연속 정확 수행(진행 기준 충족).',A:'STG 순조. 신경학적 상태 안정.',P:'⑥에서 진행 판단: 슬라이더 2세트 재개, 운동조절 2단계로 진행.'},
+ {date:'2023-01-12',pre:4,post:3,func:'양말 신기 NRS 4',home:'계획대로 수행',next:'악화 없음',imm:'변화 없음',done:['dp','slider','stab'],dev:{stab:'앉아서 허리 중립 무릎 펴기 추가 — 우측은 다리 당김 확인하며 8회까지'},meas:{painNow:4},S:'"양말은 앉아서 다리 꼬아 신으니 괜찮아요."',O:'네발 팔·다리 들기 정확 수행 4/5. 앉아서 무릎 펴기 시 우측 종아리 당김 NRS 2(말초화 없음).',A:'진행 중. 앉아서 무릎 펴기는 신경 긴장 부하가 있어 반복 수를 낮춤.',P:'유지.'},
+ {date:'2023-01-16',pre:3,post:2,func:'세수 NRS 3, 앉기 35분',home:'계획대로 수행',next:'악화 없음',imm:'SLR 당김 감소',done:['dp','slider','stab'],dev:{stab:'유지 시간 10초로 증가'},meas:{painNow:3},S:'"다리 저림은 오후에 가끔만 있어요."',O:'네발 팔·다리 들기 10초×10회×2세트 정확 수행. 막대기 힙힌지 연습 시작(보상 2회 교정).',A:'운동조절 진행 가능.',P:'4주 중간평가 준비.'},
+ {date:'2023-01-19',pre:3,post:2,func:'세수·양말 NRS 3, 앉기 40분, 업무 중 휴식 2회',home:'계획대로 수행(일지 7/7일)',next:'악화 없음',imm:'—',done:['dp','slider','stab'],dev:{},meas:{painNow:3,painMax:5,lbpq:18,flex:48,slrR:62,mmtTA:5,mmtEHL:4,mmtGM:4,sit:40,psfs1:6,psfs2:4,psfs3:2},
+  S:'"헬스장에 다시 가고 싶어요."',O:'4주 중간평가: NRS 3/최대 5, 요통 설문 18/75, 굽힘 48°, SLR 62°, 앞정강근 5·긴엄지폄근 4·중간볼기근 4, 앉기 40분, PSFS 6/4/2. 운동조절 2단계 3세트 연속 성공.',A:'단기 목표 4개 달성. 과민성 낮아짐 → 프로그램 변경(텐셔너 추가, 운동조절 3단계·힙힌지 부하).',P:'⑥에서 변경 판단 후 ③ 프로그램 v2 적용.'},
+ {date:'2023-01-26',pre:3,post:2,func:'케틀벨 8kg 힙힌지 첫 시도 후 다음 날 허리 근육통(다리 증상 없음)',home:'대부분 수행',next:'근육통 1일 후 회복',imm:'텐셔너 후 당김 일시 증가, 5분 내 회복',done:['slider','stab'],dev:{},meas:{painNow:3},S:'"케틀벨 하고 다음 날 허리가 뻐근했어요."',O:'텐셔너 10회×2세트 후 SLR 변화 없음, 말초화 없음. 힙힌지 10초 유지 없이 10회×3세트.',A:'근육통은 예상 범위, 다리 증상 없음. 방향 선호 운동은 증상이 없어 생략(v2 계획대로).',P:'8kg 유지 2주 후 12kg 검토.'},
+ {date:'2023-02-02',pre:2,post:2,func:'앉기 50분',home:'계획대로 수행',next:'악화 없음',imm:'변화 없음',done:['slider','stab'],dev:{},meas:{painNow:2,sit:50},S:'"회의가 길어도 견딜 만해요."',O:'앉았다 일어서기·바닥 물건 들기 과제 보상 없이 3세트 연속 성공.',A:'유지.',P:'유지.'},
+ {date:'2023-02-09',pre:3,post:2,func:'마감 주간 하루 11시간 근무, 오후에 우측 엉덩이 저림 재발(무릎 위까지)',home:'일부만 수행(주 2회)',next:'마감 주간 운동 줄어듦',imm:'팔 펴기 후 저림 소실',done:['dp','slider','stab'],dev:{dp:'증상 재발로 이번 주 다시 하루 4번 사용',stab:'마감 주간용으로 힙힌지 1개 운동만 유지'},meas:{painNow:3},
+  S:'"마감이라 운동을 거의 못 했어요."',O:'L5 근력·감각 변화 없음. 업무 일지상 휴식 알람을 끔.',A:'업무 부하에 따른 경미한 증상 재발, 신경학적 악화 없음. 자기관리 전략(팔 펴기)으로 조절됨.',P:'⑥에서 유지 판단: 마감 주간용 5분 운동(팔 펴기·드로잉인) 계획, 알람 재설정.'},
+ {date:'2023-02-16',pre:2,post:2,func:'세수·양말 NRS 2, 앉기 55분, 케틀벨 12kg 힙힌지 10회×2세트',home:'대부분 수행(주 3회 이상)',next:'악화 없음',imm:'—',done:['slider','stab'],dev:{},meas:{painNow:2,painMax:4,lbpq:11,flex:55,slrR:70,mmtTA:5,mmtEHL:4,mmtGM:5,sit:55,psfs1:8,psfs2:6,psfs3:5},
   S:'"일상은 거의 불편이 없고, 오래 앉으면 가끔 엉덩이만 저려요."',O:'8주 최종평가: NRS 2/최대 4, 요통 설문 11/75, 굽힘 55°, SLR 70°, 앞정강근 5·긴엄지폄근 4·중간볼기근 5, 앉기 55분, PSFS 8/6/5.',A:'장기 목표 1 달성, 2·3·4 부분 달성(앉기 55분, 긴엄지폄근 4, 웨이트 복귀 단계 진행 중).',P:'가정운동 지속, 4주 후 추적 재평가.'}
 ];
 const DEMO_DEC=[
- {date:'2023-01-02',choice:'감량',reason:'3회기: 연휴 중 장시간 앉기 후 중재 전 통증 5→7, 증상이 종아리 가쪽까지 말초화. L5 근력·감각 변화 없고 위험신호 없음(직접 문진). 신경 슬라이더를 일시 중단하고 방향 선호 운동 빈도를 2시간마다로 늘리며 앉기 20분마다 일어나기를 재교육. 다음 회기에 다시 10회×1세트로 시작. 재평가: 다음 회기 증상 분포·NRS·MMT.'},
- {date:'2023-01-09',choice:'진행',reason:'5회기(2주 재평가): NRS 4, 굽힘 42°, SLR 55°, 앉기 30분, 중심화 유지, 다음 날 악화 없음 2회기 연속. 슬라이더 10회×2세트 재개, 하지 근력 운동(탄력밴드) 추가, 안정화를 드로잉인에서 버드독으로 진행. 재평가: 4주 중간평가.'},
- {date:'2023-01-19',choice:'변경',reason:'8회기(4주 중간평가): 단기 목표 4개 달성(NRS 3, 굽힘 48°·SLR 62°, MMT 4 이상 유지, 앉기 40분). 과민성이 낮아져 프로그램 v2로 변경: ① 방향 선호 운동은 증상 있을 때만 사용 ② 슬라이더에 텐셔너 10회×2세트 추가(Alshami 2021) ③ 안정화에 플랭크 추가 ④ 힙힌지에 케틀벨 8kg 도입. 근거: 논문 처방 + 환자 반응. 재평가: 8주 최종평가.'},
- {date:'2023-02-09',choice:'유지',reason:'11회기: 마감 주간 11시간 근무로 오후 엉덩이 저림 재발(무릎 위까지, 신경학적 변화 없음). 팔 펴기로 조절됨. 프로그램은 유지하고 마감 주간용 5분 운동(팔 펴기·드로잉인)과 휴식 알람 재설정을 추가 교육. 재평가: 8주 최종평가.'},
- {date:'2023-02-16',choice:'유지',reason:'12회기(8주 최종평가): 장기 목표 1 달성, 2·3·4 부분 달성. 가정운동 중심 자기관리로 전환(치료실 방문 종료), 남은 문제(앉기 55분·긴엄지폄근 4·웨이트 복귀 단계)를 위해 4주 후 추적 재평가. 긴엄지폄근 근력이 떨어지거나 저림 범위가 넓어지면 즉시 재평가·의뢰.'}
+ {date:'2023-01-02',choice:'감량',reason:'3회기: 연휴 중 장시간 앉기 후 중재 전 통증 5→7, 증상이 종아리 가쪽까지 말초화. L5 근력·감각 변화 없고 위험신호 없음(직접 문진). [기존 FITT-VP] 슬라이더 10회×2세트 매일, 팔 펴기 하루 6~8번, 드로잉인 10회×2세트. [변경] 슬라이더 1회기 중단 후 10회×1세트로 재시작, 팔 펴기 2시간마다(Long 2004의 빈도), 드로잉인 1세트, 앉기 20분마다 일어나기 재교육. [이유] Alshami 2021 대상(결손 없음)보다 이 환자가 민감하고 말초화가 있어 신경 부하를 먼저 줄임. 재평가: 다음 회기 증상 분포·NRS·MMT.'},
+ {date:'2023-01-09',choice:'진행',reason:'5회기(2주 재평가): NRS 4, 굽힘 42°, SLR 55°, 앉기 30분, 중심화 유지, 다음 날 악화 없음 2회기 연속. [변경] 슬라이더 10회×2세트 재개, 운동조절 1단계(드로잉인) 3세트 연속 성공 → 2단계(네발 팔·다리 들기, 앉아서 허리 중립 무릎 펴기)로 진행(Maher Ezzat 2026 진행 기준). 재평가: 4주 중간평가.'},
+ {date:'2023-01-19',choice:'변경',reason:'8회기(4주 중간평가): 단기 목표 4개 달성(NRS 3, 굽힘 48°·SLR 62°, MMT 4 이상 유지·운동 정확 수행, 앉기 40분). 과민성이 낮아져 프로그램 v2로 변경: ① 방향 선호 운동은 증상 있을 때만 사용 ② 슬라이더에 텐셔너 10회×2세트 추가(Alshami 2021) ③ 운동조절 3단계(힙힌지·앉았다 일어서기·들기 과제, 유지 10초·3세트), 케틀벨 8kg 힙힌지 도입(환자 맞춤 임상적 제안). 재평가: 8주 최종평가.'},
+ {date:'2023-02-09',choice:'유지',reason:'11회기: 마감 주간 11시간 근무로 오후 엉덩이 저림 재발(무릎 위까지, 신경학적 변화 없음). 팔 펴기로 조절됨. 3개 중재 처방은 유지하고, 마감 주간용 5분 운동(팔 펴기·드로잉인)과 휴식 알람 재설정을 추가 교육. 재평가: 8주 최종평가.'},
+ {date:'2023-02-16',choice:'유지',reason:'12회기(8주 최종평가): 장기 목표 1 달성, 2·3·4 부분 달성. 가정운동 중심 자기관리로 전환(치료실 방문 종료). 남은 문제(앉기 55분·긴엄지폄근 MMT 4·웨이트 복귀 단계)는 4주 후 추적 재평가. 긴엄지폄근 근력이 떨어지거나 저림 범위가 넓어지면 즉시 재평가·의뢰.'}
 ];
 const DEMO_OUT={
  rows:{painNow:{mid:'3',end:'2'},painMax:{mid:'5',end:'4',stg:'5',stgManual:true,ltg:'3',ltgManual:true},lbpq:{mid:'18',end:'11',stg:'20',stgManual:true,ltg:'12',ltgManual:true},flex:{mid:'48',end:'55'},slrR:{mid:'62',end:'70'},mmtTA:{mid:'5',end:'5'},mmtEHL:{mid:'4',end:'4'},mmtGM:{mid:'4',end:'5'},sit:{mid:'40',end:'55'},
   psfs1:{initManual:'3',mid:'6',end:'8',stg:'6',stgManual:true,ltg:'8',ltgManual:true},psfs2:{initManual:'2',mid:'4',end:'6',stg:'5',stgManual:true,ltg:'7',ltgManual:true},psfs3:{initManual:'0',mid:'2',end:'5',stg:'3',stgManual:true,ltg:'6',ltgManual:true}},
- goals:{S0:{status:'달성',basis:'4주 NRS 3/10(초기 5), 말초화 없음(8회기)'},S1:{status:'달성',basis:'4주 허리 굽힘 48°(목표 45°), SLR 62°(목표 50°)'},S2:{status:'달성',basis:'4주 L5 근육 MMT 4 이상 유지(앞정강근 5), 버드독 정확 수행 4/5→5/5'},S3:{status:'달성',basis:'4주 연속 앉기 40분(초기 20분), NRS 3'},
+ goals:{S0:{status:'달성',basis:'4주 NRS 3/10(초기 5), 말초화 없음(8회기)'},S1:{status:'달성',basis:'4주 허리 굽힘 48°(목표 45°), SLR 62°(목표 50°)'},S2:{status:'달성',basis:'4주 L5 근육 MMT 4 이상 유지(앞정강근 5), 드로잉인·네발 팔·다리 들기 3세트 연속 정확 수행'},S3:{status:'달성',basis:'4주 연속 앉기 40분(초기 20분), NRS 3'},
   L0:{status:'달성',basis:'8주 세수·양말 NRS 2, 독립, PSFS 1 8/10(목표 8)'},L1:{status:'부분 달성',basis:'8주 연속 앉기 55분(목표 60분), PSFS 2 6/10(목표 7) — 마감 주간 업무 부하로 정체'},L2:{status:'부분 달성',basis:'SLR 70°(목표 달성), 앞정강근·중간볼기근 MMT 5 달성, 긴엄지폄근 MMT 4로 남음(서열척도라 등급으로 비교)'},L3:{status:'부분 달성',basis:'가정운동 주 3회 수행·위험신호 3가지 teach-back 성공, 케틀벨 12kg 힙힌지까지 복귀했으나 PSFS 3 5/10(목표 6)'}},
- overall:'8주(12회기) 동안 방향 선호 운동·신경 슬라이더(4주 후 텐셔너 추가)·몸통 안정화·하지 근력·힙힌지 과제·교육·업무환경 조정을 시행했다. 통증 NRS 5→2(최대 8→4), 요통 설문 29→11/75, 허리 굽힘 35→55°, 우측 SLR 45→70°, 연속 앉기 20→55분으로 개선되었다. 3회기(연휴 장시간 앉기)와 11회기(마감 주간)에 일시적 증상 악화가 있었으나 신경학적 악화는 없었고 감량·자기관리로 조절되었다.\n[효과적이었던 중재] 방향 선호 운동(초기 증상 조절), 신경 슬라이더(SLR 개선), 업무 중 자세 변경 알람.\n[수정이 필요했던 중재] 신경 슬라이더(3회기 감량), 방향 선호 운동(4주 후 필요 시 사용으로 축소), 힙힌지(4주 후 케틀벨 부하 추가).\n[목표 미달 이유·남은 문제] 긴엄지폄근 MMT 4 지속(신경 회복 속도), 업무 마감 시기 장시간 앉기로 앉기 60분 미달, 웨이트 트레이닝은 가벼운 부하 단계.\n[향후 계획] 가정운동(안정화·슬라이더·힙힌지) 주 3회 지속, 4주 후 추적 재평가(긴엄지폄근 MMT·앉기 시간·PSFS 3). 긴엄지폄근 약화 진행·저림 확대·위험신호 시 즉시 의뢰. 치료실 방문은 종료하고 자기관리 중심 지속 관리.',
+ overall:'[가상 시뮬레이션 결과 — 실제 환자·논문 효과가 아님] 8주(12회기) 동안 핵심 중재 3개(① 방향 선호 허리 폄 운동 ② 좌골신경 신경가동술: 슬라이더 → 4주 후 텐셔너 추가 ③ 운동조절·몸통 안정화: 드로잉인 → 허리 중립 동작 → 힙힌지 과제)와 ④ 교육·가정운동을 시행했다. 통증 NRS 5→2(최대 8→4), 요통 설문 29→11/75, 허리 굽힘 35→55°, 우측 SLR 45→70°, 연속 앉기 20→55분, PSFS 3→8·2→6·0→5로 변했다. 3회기(연휴 장시간 앉기)와 11회기(마감 주간)에 일시적 증상 악화가 있었으나 신경학적 악화는 없었고 감량·자기관리로 조절되었다.\n[중재별 반응] 방향 선호 운동: 첫 회기부터 중심화, 초기 증상 조절과 악화 시 자가관리에 사용. 신경가동술: 3회기 감량 후 재개, SLR 45→70°. 운동조절: 1→3단계 진행, 세수·양말 NRS 8→2, 케틀벨 12kg 힙힌지까지 진행.\n[수정 내용] 신경가동술 3회기 감량·5주 텐셔너 추가, 방향 선호 운동 5주부터 필요 시 사용으로 축소, 운동조절 2단계(2주)·3단계(4주) 진행.\n[목표 미달 이유·남은 문제] 긴엄지폄근 MMT 4 지속(신경 회복 속도), 업무 마감 시기 장시간 앉기로 앉기 60분 미달, 웨이트 트레이닝은 가벼운 부하 단계.\n[향후 계획] 가정운동(슬라이더·텐셔너, 힙힌지, 필요 시 팔 펴기) 주 3회 이상 지속, 4주 후 추적 재평가(긴엄지폄근 MMT·앉기 시간·PSFS 3). 긴엄지폄근 약화 진행·저림 확대·위험신호 시 즉시 의뢰. 치료실 방문은 종료하고 자기관리 중심 지속 관리.',
  activity:{3:{mid:'독립(I)',end:'독립(I)',note:'힙힌지·한쪽 무릎 꿇기로 손 지지 없이 일어섬(4주)'},4:{mid:'수정 독립(Mod I)',end:'수정 독립(Mod I)',note:'40분(4주) → 55분(8주), 30분마다 자세 변경 필요'},14:{mid:'수정 독립(Mod I)',end:'독립(I)',note:'4주 가벼운 상자만 → 8주 케틀벨 12kg 힙힌지로 바닥에서 들기 가능'},16:{mid:'수정 독립(Mod I)',end:'수정 독립(Mod I)',note:'업무 지속 가능, 마감 주간 11시간 근무 시 오후 증상 재발(11회기) — 30분 휴식 알람 유지'},18:{mid:'수정 독립(Mod I)',end:'수정 독립(Mod I)',note:'고중량 운동 중단 유지, 8주 케틀벨 12kg·플랭크까지 복귀(PSFS 3 5/10)'},8:{mid:'독립(I)',end:'독립(I)',note:'힙힌지 사용, NRS 3 → 2'},9:{mid:'수정 독립(Mod I)',end:'독립(I)',note:'앉아서 다리 꼬아 신기 → 8주 선 자세 가능'}}
 };
 /* ---------- 발표 데이터 적용 ---------- */
@@ -4202,7 +4233,7 @@ function demoApplyEvidence(){
    (meta[t]||(meta[t]={}))[e.id]={auto:false,preset:true,fit:false,reason:'사전 연결 — '+e.dose,at:today()}}
  }
  // 환자 교육(④)에도 지침 연결
- const cpg=byKey.cpg;if(cpg){(L.education||(L.education=[])).includes(cpg.id)||L.education.push(cpg.id);(meta.education||(meta.education={}))[cpg.id]={auto:false,preset:true,fit:false,reason:'사전 연결 — 지침의 교육·운동 권고',at:today()}}
+ for(const k of DEMO_EDU_PAPERS){const e=byKey[k];if(!e)continue;(L.education||(L.education=[])).includes(e.id)||L.education.push(e.id);(meta.education||(meta.education={}))[e.id]={auto:false,preset:true,fit:false,reason:'사전 연결 — '+firstLine(e.memo.split('\n').find(x=>x.startsWith('[환자 적용 근거]'))||e.dose,120),at:today()}}
 }
 function demoApplyEdu(){
  demoEnsureProgram();
@@ -4211,11 +4242,9 @@ function demoApplyEdu(){
  Object.assign(IV.edu,{understand:'충분히 이해함',redemo:'부분 수정 후 수행',adherence:'대부분 수행',adherencePct:'80',barriers:['시간 부족(업무)'],barrierNote:'업무 마감 주간에 수행률이 떨어짐(11회기) → 5분짜리 마감 주간용 운동(팔 펴기·드로잉인)과 휴식 알람으로 대응. 순응도는 가정운동 일지(매일 체크)로 매 방문 확인.'});
 }
 const DEMO_V2={
- dp:c=>{c.dose.freq.student='증상이 있을 때만(하루 0~4번)';c.dose.period.student='4주 이후 자가관리용';},
- slider:c=>{c.name='좌골신경 슬라이더 → 텐셔너 운동';c.dose.technique.student='슬라이더 10회×2세트 + 텐셔너 10회×2세트';c.dose.type.student='슬라이더 + 텐셔너(슬럼프 앉은 자세)';c.dose.volume.student='각 10회×2세트, 세트 간 2분 휴식(Alshami 2021)';},
- stab:c=>{c.dose.type.student='버드독, 플랭크, 사이드 플랭크';c.dose.hold.student='플랭크 20초';c.dose.volume.student='운동별 10회×2세트, 플랭크 20초×3';},
- str:c=>{c.dose.intensity.student='빨간색 탄력밴드';},
- func:c=>{c.dose.level.student='케틀벨 8kg 힙힌지 → 2주 후 12kg';c.dose.task.student='케틀벨 힙힌지, 바닥 물건 들기';}
+ dp:c=>{c.dose.freq.student='증상이 있을 때만(하루 0~4번)';c.dose.period.student='5~8주 증상 있을 때만 자가관리';c.dose.volume.student='증상 시 10회×1세트';},
+ slider:c=>{c.name='좌골신경 신경가동술(슬라이더 + 텐셔너, 슬럼프 앉은 자세)';c.dose.technique.student='슬라이더 10회×2세트 + 텐셔너 10회×2세트(Alshami 방식)';c.dose.type.student='슬라이더 + 텐셔너(슬럼프 앉은 자세)';c.dose.volume.student='각 10회×2세트, 세트 간 2분 휴식(회기당 40회)';},
+ stab:c=>{c.dose.type.student='3단계: 힙힌지 앞으로 기울이기, 앉았다 일어서기, 세수·양말·바닥 물건 들기 과제, 케틀벨 힙힌지 8kg → 2주 후 12kg';c.dose.hold.student='10초';c.dose.sets.student='3세트';c.dose.volume.student='운동별 10회×3세트(회기당 3개 운동, 약 90회)';}
 };
 function demoItems(sess){
  return IV.program.cards.map(c=>{const key=c.demoKey;const done=sess.done.includes(key);
@@ -4227,7 +4256,7 @@ function demoApplySessions(){
  DEMO_SESS.forEach((d,i)=>{
   if(i===8&&!IV.program.cards.some(c=>c.demoV2)){IV.program.cards.forEach(c=>{if(DEMO_V2[c.demoKey]){DEMO_V2[c.demoKey](c);c.demoV2=true}})}
   const s=newSession();
-  Object.assign(s,{no:i+1,date:d.date,team:'1조',recorder:'(작성자 확인 전)',prePain:String(d.pre),preFunc:d.func,items:demoItems(d),immediate:d.imm,postPain:String(d.post),adverse:d.adverse||'없음',homeAdh:d.home,nextResp:d.next,meas:Object.fromEntries(Object.entries(d.meas).map(([k,v])=>[k,String(v)])),add:{S:d.S,O:d.O,A:d.A,P:d.P}});
+  Object.assign(s,{no:i+1,date:d.date,team:'1조 · 가상 시뮬레이션 기록',recorder:'(작성자 확인 전)',prePain:String(d.pre),preFunc:d.func,items:demoItems(d),immediate:d.imm,postPain:String(d.post),adverse:d.adverse||'없음',homeAdh:d.home,nextResp:d.next,meas:Object.fromEntries(Object.entries(d.meas).map(([k,v])=>[k,String(v)])),add:{S:d.S,O:d.O,A:d.A,P:d.P}});
   IV.sessions.push(s);
  });
  IV.demoV1=v1;
