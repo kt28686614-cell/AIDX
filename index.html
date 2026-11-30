@@ -455,6 +455,120 @@ nav button .iv-dot{display:inline-block;width:7px;height:7px;border-radius:50%;b
 .sc-report{margin-top:8px}
 a.iv-mini{text-decoration:none;display:inline-block}a.iv-mini.sc-pdf{background:var(--accbg);color:var(--acc);border-color:#b7dcd5}
 </style>
+<style id="hospital-skin">
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+/* ============================================================
+   대학병원 의료정보시스템 스킨 (시각 요소만 변경)
+   - 위치·크기·여백·배치는 바꾸지 않고 색상·글꼴·테두리·그림자·모서리·호버만 덮어씀
+   - 메인 네이비 #173B63 · 메디컬 블루 #2468A2 · 포인트 청록 #008C95(긍정·적합 표시 전용)
+   ============================================================ */
+:root{
+ --bg:#F5F7FA;--card:#FFFFFF;--ink:#1E293B;--mut:#64748B;--line:#DCE3EB;
+ --acc:#173B63;--accbg:#EDF3F9;--soft:#F2F5F9;
+ --shadow:0 1px 2px rgba(23,59,99,.05),0 1px 6px rgba(23,59,99,.04);
+ --hx-navy:#173B63;--hx-blue:#2468A2;--hx-teal:#008C95;--hx-tealbg:#E8F6F7;--hx-tealline:#A9DCE0;--hx-blueline:#C9DAEC
+}
+body{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);box-shadow:inset 0 3px 0 var(--hx-navy);-webkit-font-smoothing:antialiased}
+input,select,textarea,button{font-family:inherit}
+::selection{background:#D6E4F3;color:#0F2A47}
+html{scrollbar-color:#B9C6D4 transparent}
+*{scrollbar-color:#C3CEDA transparent}
+a{color:var(--hx-blue)}a:hover{color:var(--hx-navy)}
+
+/* 머리글 */
+header h1{color:var(--hx-navy);font-weight:800}
+header .sub{color:var(--mut)}
+.roles span{background:#fff;border-color:var(--line);color:var(--mut);border-radius:6px}
+h2{color:var(--hx-navy);font-weight:750}
+h3,h4{color:var(--hx-navy)}
+
+/* 상단 단계 메뉴 */
+nav{background:rgba(255,255,255,.97);border-bottom-color:var(--line);box-shadow:0 1px 0 rgba(23,59,99,.04)}
+nav button{background:#fff;border-color:var(--line);color:var(--mut);transition:background-color .15s,border-color .15s,color .15s}
+nav button:hover{border-color:var(--hx-blue);color:var(--hx-navy);background:#F5F8FC}
+nav button.on,nav button.on:hover{background:var(--hx-navy);border-color:var(--hx-navy);color:#fff}
+
+/* 버튼 */
+.btn{background:#fff;border-color:#CBD5E1;color:var(--ink);border-radius:8px;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s}
+.btn:hover{border-color:var(--hx-blue);color:var(--hx-navy);background:#F5F8FC}
+.btn.primary{background:var(--hx-navy);border-color:var(--hx-navy);color:#fff}
+.btn.primary:hover{background:var(--hx-blue);border-color:var(--hx-blue);color:#fff}
+.btn:disabled,.btn[disabled]{opacity:.55}
+.btn.warn{background:#FEF4F2;border-color:#F3C9C0;color:#A33A2C}
+.btn.warn:hover{background:#FDE9E5}
+.iv-mini{background:#fff;border-color:#D3DCE6;color:#475569;border-radius:6px;transition:background-color .15s,border-color .15s,color .15s}
+.iv-mini:hover{border-color:var(--hx-blue);color:var(--hx-navy);background:#F5F8FC}
+
+/* 카드 */
+.card{background:#fff;border-color:var(--line);border-radius:10px;box-shadow:var(--shadow)}
+main section .card{box-shadow:var(--shadow)}
+.iv-head{border-top-color:var(--hx-navy);background:#fff}
+#s5,#s6{--polish-green:#173B63;--polish-light:#F3F7FB;--polish-border:#DCE3EB;--plan-soft:#F7F9FC}
+#s5>.card:first-child,#s6>.card:first-child,#s6 #prognosisContent>.card:first-child{background:#fff}
+#s5 #planProblemList>.card:has(h2),#s6 #prognosisContent>.card:has(h2){background:#F8FAFD}
+#s5 .plan-problem-row{background:#fff;box-shadow:0 1px 3px rgba(23,59,99,.04)}
+#s5 .plan-card,#s6 .plan-card,#s5 .plan-stage{box-shadow:0 1px 3px rgba(23,59,99,.04);border-color:var(--line)}
+#s5 .plan-priority-item,#s5 .plan-problem-compact{border-color:var(--line);background:#FAFBFD}
+#s5 .plan-goal{background:#F3F7FB}
+#s5 .plan-links{background:var(--hx-tealbg);color:#006A71;border-color:var(--hx-tealline)}
+#s5 .plan-dose-table tbody th,#s6 .prognosis-table th{background:#F2F6FA}
+.auto-clinical-interpretation{border-color:var(--hx-blueline);background:#F5F9FD;color:#22364F}
+.record-confirm-note{border-color:var(--hx-blueline)}
+.choice-panel{border-color:var(--line);border-radius:8px}
+.q{background:#F4F7FA;border-left-color:var(--hx-blue)}
+
+/* 입력창 */
+input,select,textarea{background:#FCFDFE;border-color:#D3DCE6;color:var(--ink);border-radius:6px;transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover,textarea:hover{border-color:#B8C6D6}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(36,104,162,.35);outline-offset:1px}
+main section textarea:focus,main section input:focus,main section select:focus{outline:none;border-color:var(--hx-blue);box-shadow:0 0 0 3px rgba(36,104,162,.13)}
+input::placeholder,textarea::placeholder{color:#94A3B8}
+.chips span{background:#fff;border-color:#D3DCE6}
+.chips input:checked+span{background:var(--accbg);color:var(--hx-navy);border-color:var(--hx-blue)}
+
+/* 표 */
+table{border-color:var(--line)}
+th{background:#EEF3F8;color:var(--hx-navy)}
+td,th{border-color:var(--line)}
+
+/* 7 중재 탭 */
+.iv-tabs{background:rgba(245,247,250,.97)}
+.iv-tab{background:#fff;border-color:var(--line);color:var(--mut);transition:background-color .15s,border-color .15s,color .15s}
+.iv-tab:hover{border-color:var(--hx-blue);color:var(--hx-navy)}
+.iv-tab.on,.iv-tab.on:hover{background:var(--hx-navy);border-color:var(--hx-navy);color:#fff}
+.iv-res{border-color:var(--line);border-radius:8px}
+.iv-res:hover{border-color:#C5D3E2}
+
+/* 상태 표시: 긍정·적합은 청록색 */
+.iv-badge{background:#EEF2F7;color:#475569}
+.iv-badge.ok,.risk-badge.safe{background:var(--hx-tealbg);color:#00727A}
+.status-badge.done{background:var(--hx-tealbg);color:#00727A}
+.iv-alert.ok{background:var(--hx-tealbg);color:#005E65;border-color:var(--hx-tealline)}
+.iv-fit-badge{background:var(--hx-tealbg);color:#00727A;border-color:var(--hx-tealline)}
+.iv-tag.ext{background:var(--hx-tealbg);color:#00727A}
+.sc-best{background:var(--hx-tealbg);color:#00727A;border-color:var(--hx-tealline)}
+.sc-why{color:#00727A}.sc-why.sub{color:var(--mut)}
+.iv-target-option.sc-top{border-color:var(--hx-tealline);background:#F3FAFB}
+.sc-b.rec{background:var(--hx-navy)}
+.sc-b.fitt{background:var(--hx-tealbg);color:#00727A;border-color:var(--hx-tealline)}
+.sc-b.pdf{background:#EEF4FA;color:var(--hx-blue);border-color:var(--hx-blueline)}
+.sc-picks{border-color:var(--hx-blueline);background:#F8FAFD;border-radius:10px}
+.sc-auto{border-color:var(--hx-blueline);background:#fff}
+a.iv-mini.sc-pdf{background:#EEF4FA;color:var(--hx-blue);border-color:var(--hx-blueline)}
+.sc-detail{border-color:var(--line);background:#FAFBFD}
+.fitt-tag{background:#EAF1F8;color:var(--hx-navy)}
+.demo-panel{border-color:#C9D6E4;background:#F8FAFD}
+
+/* 통증 지도·점수 막대(의미 있는 색 단계는 유지) */
+.score-fill{background:rgba(23,59,99,.78);border-right-color:#0F2A47}
+.hotspot{border-color:rgba(36,104,162,.4);background:rgba(36,104,162,.03)}
+.map-summary{color:var(--hx-navy)}
+
+/* 팝업 */
+.iv-modal-backdrop{background:rgba(15,30,50,.55)}
+.iv-modal{border-radius:10px;box-shadow:0 12px 36px rgba(15,30,50,.22)}
+.iv-modal-targets{border-color:var(--line)}
+</style>
 </head><body>
 <header><h1>물리치료 평가 · 이상결과 및 임상추론</h1><p class="sub">병력청취 → 체계적 고찰 → 검사 및 측정 → 이상결과 및 임상추론 → 치료 계획 → 예후 → 중재 → 결과. 대한의사협회 의학용어집 제6판의 한글 우선·권장용어 원칙을 참고해 표기를 정리하고, 이해를 위해 영문/임상 용례를 병기했습니다. 자동 생성 결과는 교육용 임상 가설이며 단독 진단에 사용하지 마세요.</p><p class="sub" style="margin-top:5px"><b>박민우 시나리오(가상 환자)</b>가 모든 항목에 입력되어 있습니다. 실제 환자에게는 반드시 직접 문진·검사한 결과를 입력하세요.</p><div class="roles"><span>문진: 환자에게 정보 얻기</span><span>검사 및 측정: 치료자 평가</span><span>위험신호 확인 시 의학적 평가 우선</span><span>이 브라우저에 자동 저장</span></div></header>
 <nav><div class="in"><button data-s="s1" class="on">1 병력청취</button><button data-s="s2">2 체계적 고찰</button><button data-s="s3">3 검사 및 측정</button><button data-s="s4">4 이상결과 및 임상추론</button><button data-s="s5">5 치료 계획</button><button data-s="s6">6 예후</button><button data-s="s7">7 중재</button><button data-s="s8">8 결과</button></div></nav>
