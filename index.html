@@ -350,7 +350,8 @@ main section textarea:focus,main section input:focus,main section select:focus{o
 .iv-tab.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
 .iv-pane{display:none}.iv-pane.on{display:block}
 .fitt-tag{display:inline-block;margin:0 2px 0 3px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.6;background:var(--accbg);color:var(--acc);white-space:nowrap;vertical-align:baseline}
-.fitt-box{margin:0 0 10px}.fitt-count{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;margin:0 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.fitt-num{font-size:15px;font-weight:800;color:var(--acc)}.fitt-table td,.fitt-table th{vertical-align:top}.fitt-table td:first-child{white-space:nowrap}
+.fitt-tag.off{background:var(--soft);color:#a5b0bc;text-decoration:line-through}
+.fitt-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:6px;vertical-align:middle;font-weight:400}.fitt-line .fitt-tag{margin:0}.fitt-sum{font-size:11px;font-weight:700;color:var(--mut);margin-right:3px}
 .iv-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f7;color:#425466;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .iv-badge.ok{background:var(--accbg);color:var(--acc)}
 .iv-badge.warn{background:#fef3c7;color:#92400e}
@@ -2313,25 +2314,17 @@ function fittHTML(text,whole){
  }
  return html+H(text.slice(at));
 }
-function fittTableHTML(text,whole){
- const marks=fittMarks(text,whole);
- const present=FITT_CODES.filter(([code])=>marks.some(f=>f.code===code)).map(([code])=>code);
- const missing=FITT_CODES.map(([code])=>code).filter(code=>!present.includes(code));
- return `<div class="fitt-box"><div class="fitt-count"><b>FITT-VP 포함 개수</b><span class="fitt-num">${present.length} / ${FITT_CODES.length}</span><span class="iv-note">포함 ${present.length?present.map(c=>'('+c+')').join(' '):'없음'}${missing.length?' · 누락 '+missing.map(c=>'('+c+')').join(' '):''}</span></div><p class="iv-note"><b>FITT-VP 자동 표시</b> · 초록에 적힌 운동 중재 표현만 표시했습니다. 계산하거나 보충한 값은 없으며, 자동 분류이므로 원문과 대조해 주세요.</p><div class="table-wrap"><table class="fitt-table"><thead><tr><th scope="col">기호</th><th scope="col">항목</th><th scope="col">초록에서 찾은 표현</th></tr></thead><tbody>${FITT_CODES.map(([code,label,desc])=>{
-  const hits=[...new Set(marks.filter(f=>f.code===code).map(f=>f.text))];
-  return `<tr><td><span class="fitt-tag">(${code})</span></td><td>${label}<br><small class="iv-note">${desc}</small></td><td>${hits.length?hits.map(H).join(' · '):'<span class="iv-note">초록에 명시 없음</span>'}</td></tr>`;
- }).join('')}</tbody></table></div></div>`;
+function fittCodes(it){
+ return new Set(fittMarks(fullAbstract(it),false).map(f=>f.code));
 }
-function fittCount(it){
- return new Set(fittMarks(fullAbstract(it),false).map(f=>f.code)).size;
-}
+function fittCount(it){return fittCodes(it).size}
 function fittComplete(it){return fittCount(it)===FITT_CODES.length}
 function fittSorted(items){
  return items.map((it,i)=>({it,i,n:fittCount(it)})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.it);
 }
 function fittBadgeHTML(it){
- const n=fittCount(it);
- return `<span class="iv-badge ${n===FITT_CODES.length?'ok':'warn'}" title="초록 Methods에 명시된 FITT-VP 요소 수">FITT-VP ${n}/${FITT_CODES.length}</span>`;
+ const codes=fittCodes(it);
+ return `<span class="fitt-line" title="초록 Methods에 명시된 FITT-VP 요소 · 회색은 초록에 없음"><span class="fitt-sum">FITT-VP ${codes.size}/${FITT_CODES.length}</span>${FITT_CODES.map(([code,label])=>`<span class="fitt-tag${codes.has(code)?'':' off'}" title="${label}${codes.has(code)?' 포함':' 없음'}">${code}</span>`).join('')}</span>`;
 }
 function abstractRows(it){
  const a=it.analysis;
@@ -2354,12 +2347,9 @@ function abstractTableHTML(it,language){
  const a=it.analysis,st=a.st;
  const rows=abstractRows(it).filter(([key])=>language==='original'||!isSearchAbstractReady(it)
   ||key==='full'||a.korean[key==='met'?'methods:combined':key]);
- const fittKey=rows.some(([key])=>key==='met')?'met':'full';
  if(!rows.length)return '<p class="iv-note">이 논문의 초록과 공개 본문을 불러오지 못했습니다. 위 논문 링크를 열거나 아래에서 초록 조회를 다시 시도할 수 있습니다.</p>';
  return `<div class="table-wrap"><table><tbody>${rows.map(([k,label,text])=>{
-  const shown=abstractDisplayText(a,k,language,text);
-  const fittTable=k===fittKey&&shown?fittTableHTML(shown,k==='met'):'';
-  const content=fittTable+abstractTextHTML(a,k,language,text);
+  const content=abstractTextHTML(a,k,language,text);
   return `<tr><th scope="row">${label}</th><td>
    ${k==='met'&&a.methods?.text?methodDetailsHTML(a,content):content}
    ${k==='full'&&it.abstractSource?`<p class="iv-note">출처 · ${H(it.abstractSource)}</p>`:''}
