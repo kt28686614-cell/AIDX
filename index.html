@@ -350,7 +350,9 @@ main section textarea:focus,main section input:focus,main section select:focus{o
 .iv-tab.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
 .iv-pane{display:none}.iv-pane.on{display:block}
 .fitt-tag{display:inline-block;margin:0 2px 0 3px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;line-height:1.6;background:var(--accbg);color:var(--acc);white-space:nowrap;vertical-align:baseline}
-.fitt-body{margin:6px 0 2px;font-size:13px}.fitt-body>div{margin:3px 0}.fitt-tag.off{background:var(--soft);color:#a5b0bc;text-decoration:line-through}
+.fitt-body{margin:6px 0 2px;font-size:13px}.fitt-tag.period{background:var(--soft);color:var(--mut)}
+.fitt-status{display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0}.fitt-st{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mut)}.fitt-st.ok,.fitt-st.tbl,.fitt-st.abs{background:var(--accbg);color:var(--acc)}.fitt-st.fail{background:var(--warnbg);color:var(--warn)}.fitt-st.wait{background:#fef3c7;color:#92400e}
+.fitt-group{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.fitt-gname{font-weight:700;margin-bottom:4px}.fitt-hit{margin:6px 0}.fitt-ev{margin:2px 0 0;padding-left:8px;border-left:3px solid var(--line);color:var(--ink)}.fitt-ko{margin-top:3px;color:var(--mut)}.fitt-how{font-size:11px;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--mut)}.fitt-how.calc{background:#fef3c7;color:#92400e}.fitt-email{display:block;margin:4px 0;font-size:12px;color:var(--mut)}.fitt-email input{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px}.fitt-tried{margin:4px 0;padding-left:18px;font-size:12px;color:var(--mut)}.fitt-tag.off{background:var(--soft);color:#a5b0bc;text-decoration:line-through}
 .fitt-line{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin-left:6px;vertical-align:middle;font-weight:400}.fitt-line .fitt-tag{margin:0}.fitt-sum{font-size:11px;font-weight:700;color:var(--mut);margin-right:3px}
 .iv-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f7;color:#425466;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .iv-badge.ok{background:var(--accbg);color:var(--acc)}
@@ -1721,13 +1723,13 @@ async function checkSearchAbstracts(items,onProgress){
    const index=next++;
    const item=items[index];
    try{
-    if(hasPMC(item))await checkFullTextFITT(item);
+    await fetchFullTextFITT(item);
     if(fittShownOK(item)&&!isSearchAbstractReady(item)){
      await analyzePaper(item,{abstractOnly:true});
      if(hasCompleteSearchAbstract(item))await translateAbstractSection(item,'full',fullAbstract(item));
     }
    }catch(_){}
-   onProgress(++checked,items.length,isSearchAbstractReady(item)||(item.fittBody&&!fittShownOK(item))?item:null,index);
+   onProgress(++checked,items.length,isSearchAbstractReady(item)||(item.fittFT&&!fittShownOK(item))?item:null,index);
   }
  }
  await Promise.all(Array.from({length:Math.min(3,items.length)},worker));
@@ -1841,7 +1843,7 @@ function resultsHeader(last,verified){
  const fitt=fittStats(last);
  const head=`<div class="iv-meta"><b>${H(KIND_LABEL[last.kind])}</b> · 검색일 ${H(last.date)} · 검색어 <code>${H(firstLine(last.query,300))}</code></div>`;
  if(last.failed)return head+`<div class="iv-alert"><b>검색 실패</b><br>${last.errors.map(H).join('<br>')}<br>다운로드한 파일을 PC용 크롬에서 열고 다시 검색하세요.</div>`;
- return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · PMCID 있는 논문만${last.noPMC?' (PMCID 없음 '+last.noPMC+'편 제외)':''} · PMC 전문 Methods 확인 ${fitt.checked}편${fitt.fail?' (전문 읽기 실패 '+fitt.fail+'편 제외)':''} · FITT-VP 없음 ${fitt.none}편 제외 · 표시 ${fitt.shown}편 (6요소 모두 명시 ${fitt.full}편) · FITT-VP 포함 개수가 많은 순으로 정렬${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
+ return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · PMCID 있는 논문만${last.noPMC?' (PMCID 없음 '+last.noPMC+'편 제외)':''} · 원문 분석 완료 ${fitt.checked}편${fitt.fail?' · 원문 접근 제한·추출 실패 '+fitt.fail+'편':''} · FITT-VP 미확인 ${fitt.none}편 제외 · 표시 ${fitt.shown}편 (6요소 모두 명시 ${fitt.full}편) · FITT-VP 포함 개수가 많은 순으로 정렬${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
 }
 function resultsHTML(){
  const last=IV.evidence.last;
@@ -1851,7 +1853,7 @@ function resultsHTML(){
  const head=resultsHeader(last,ready.length);
  if(last.failed)return head;
  if(items.length)return head+items.map(it=>resHTML(it,last)).join('');
- const message=ready.length||last.items.some(it=>it.fittBody)?'PMCID가 있고 초록 또는 PMC 전문 Methods에 FITT-VP 요소가 명시된 논문이 없습니다. 검색어나 관심 중재를 바꿔 다시 검색해 보세요.'
+ const message=ready.length||last.items.some(it=>it.fittFT)?'초록 또는 확보한 원문에서 FITT-VP 요소가 확인된 논문이 없습니다. 검색어나 관심 중재를 바꿔 다시 검색해 보세요.'
   :last.count&&(!last.abstractChecked||!last.unverified)
   ?'검색 버튼을 다시 누르면 초록 전문과 전체 한국어 번역을 확인합니다.'
   :last.unverified?'초록 전문과 전체 한국어 번역이 모두 확보된 논문이 없습니다.':'검색 조건에 맞는 논문이 없습니다.';
@@ -1861,7 +1863,7 @@ const authorsShort=a=>!a||!a.length?RX:a.length>3?a.slice(0,3).join(', ')+' 외'
 function linkHTML(it){return ['PMCID <span data-pmc-key="'+H(pmcKey(it))+'">'+pmcHTML(it)+'</span>',it.pmid?`PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${H(it.pmid)}/" target="_blank" rel="noopener">${H(it.pmid)}</a>`:'PMID 없음',it.doi?`DOI <a href="https://doi.org/${H(it.doi)}" target="_blank" rel="noopener">${H(it.doi)}</a>`:'DOI 없음',it.url&&!it.pmid&&!it.doi?`<a href="${H(it.url)}" target="_blank" rel="noopener">원문 링크</a>`:''].filter(Boolean).join(' · ')}
 function resHTML(it,L){
  const added=IV.evidence.list.some(e=>sameDoc(e,it));
- return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>${fittBodyHTML(it)}
+ return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>${fittPanelHost(it,'r:'+it.rid)}
  <div class="iv-row"><button type="button" class="iv-mini" data-act="absToggle" data-rid="${it.rid}">초록 정리·번역 보기</button><button type="button" class="iv-mini" data-act="evAdd" data-rid="${it.rid}">근거 목록 추가${added?' · 중재 연결':''}</button><button type="button" class="iv-mini" data-act="pedro" data-rid="${it.rid}">PEDro에서 점수 확인</button></div>
  <div class="iv-abs iv-hidden" id="abs-${it.rid}"></div></div>`;
 }
@@ -2235,57 +2237,70 @@ function hasCompleteSearchAbstract(it){
 function isSearchAbstractReady(it){
  return hasCompleteSearchAbstract(it)&&isKo(it.analysis.korean?.full);
 }
-/* FITT-VP 자동 표시(초록 원문·한국어 번역 표시 전용, 원문 텍스트는 변경하지 않음) */
-const FITT_CODES=[['F','빈도','운동을 얼마나 자주 했는지'],['I','강도','어느 정도의 부하나 노력으로 했는지'],['Time','시간','한 회에 얼마나 오래 했는지'],['Type','유형','어떤 운동을 했는지'],['V','총운동량','일정 기간에 수행한 전체 운동량'],['P','점진적 진행','강도나 시간 등을 어떻게 늘렸는지']];
+/* FITT-VP 자동 표시·원문 분석(원문 텍스트와 수치는 변경하지 않고 기호만 덧붙임) */
+const FITT_CODES=[['F','빈도','운동을 얼마나 자주 했는지'],['I','강도','어느 정도의 부하나 노력으로 했는지'],['Time','시간','한 회에 얼마나 오래 했는지(회기·유지·휴식 시간)'],['Type','유형','어떤 운동을 했는지'],['V','운동량','세트·반복 수, 총 회기 등 운동의 양'],['P','점진적 진행','강도·양·시간을 어떻게, 어떤 기준으로 늘렸는지']];
+const FITT_LABEL={F:'F',I:'I',Time:'T-Time',Type:'T-Type',V:'V',P:'P',D:'기간'};
+const FITT_SUB_LABEL={hold:'유지',rest:'휴식'};
+const fittTagText=(code,sub)=>'['+FITT_LABEL[code]+(sub&&FITT_SUB_LABEL[sub]?' '+FITT_SUB_LABEL[sub]:'')+']';
 const FITT_NUM='\\d+(?:\\.\\d+)?(?:\\s*(?:-|–|~|to)\\s*\\d+(?:\\.\\d+)?)?';
 const FITT_WORDNUM='(?:\\d+|one|two|three|four|five|six|seven)';
-const FITT_TYPE_EN='(?:high[- ]intensity interval (?:training|exercise)|HIIT|(?:moderate[- ]intensity )?continuous (?:aerobic )?training|(?:stationary |recumbent )?(?:cycling|cycle ergometer(?: exercise| training)?|bicycle (?:exercise|training))|treadmill (?:walking|running|training|exercise)|Nordic walking|walking (?:exercise|program|training)|brisk walking|walking|running|jogging|swimming|aquatic (?:exercise|therapy|training)|water[- ]based exercise|aerobic (?:exercise|training)|(?:progressive )?resistance (?:exercise|training)|strength(?:ening)? (?:exercise|training)|weight training|endurance (?:exercise|training)|interval training|circuit training|Pilates|yoga|tai chi|qigong|stretching(?: exercises?)?|balance (?:exercise|training)|core (?:stabili[sz]ation |strengthening )?(?:exercise|training)s?|(?:lumbar )?stabili[sz]ation exercises?|motor control exercises?|plyometric (?:exercise|training)|elastic[- ]band (?:exercise|training)|Thera-?Band exercises?|neuromuscular (?:exercise|training)|proprioceptive (?:exercise|training)|isometric (?:exercise|training)|isokinetic (?:exercise|training)|eccentric (?:exercise|training)|McKenzie exercises?|whole[- ]body vibration training|inspiratory muscle training|aerobic dance|dance (?:exercise|training))(?!\\s*(?:speed|tests?|distance|ability|capacity|performance|velocity|endurance test))';
-const FITT_TYPE_KO='(?:고강도\\s*인터벌\\s*(?:훈련|운동)|인터벌\\s*(?:훈련|운동)|(?:고정식\\s*)?자전거\\s*(?:에르고미터\\s*)?(?:운동|훈련)|자전거\\s*에르고미터|트레드밀\\s*(?:걷기|보행|달리기|운동|훈련)|노르딕\\s*워킹|걷기\\s*(?:운동|프로그램|훈련)|빠르게\\s*걷기|달리기|조깅|수영|수중\\s*(?:운동|치료|훈련)|유산소\\s*(?:운동|훈련)|(?:점진적\\s*)?저항\\s*(?:운동|훈련)|근력\\s*(?:강화\\s*)?(?:운동|훈련)|지구력\\s*(?:운동|훈련)|서킷\\s*(?:운동|훈련)|필라테스|요가|태극권|기공|스트레칭(?:\\s*운동)?|균형\\s*(?:운동|훈련)|코어\\s*(?:안정화\\s*|강화\\s*)?(?:운동|훈련)|(?:요부\\s*)?안정화\\s*운동|운동\\s*조절\\s*운동|플라이오메트릭\\s*(?:운동|훈련)|탄력\\s*밴드\\s*(?:운동|훈련)|세라밴드\\s*운동|신경근\\s*(?:운동|훈련)|고유수용성?\\s*(?:감각\\s*)?(?:운동|훈련)|등척성\\s*(?:운동|훈련)|등속성\\s*(?:운동|훈련)|원심성\\s*(?:운동|훈련)|맥켄지\\s*운동|전신\\s*진동\\s*(?:운동|훈련)|흡기\\s*근\\s*훈련|에어로빅\\s*댄스|댄스\\s*(?:운동|훈련)|걷기)(?!\\s*(?:속도|능력|검사|거리|수행|기능))';
-const FITT_I_REF='(?:(?:the\\s+)?(?:(?:age[- ])?predicted\\s+)?(?:maximal|maximum|max|peak)\\s+(?:heart rate|HR|oxygen (?:uptake|consumption)|V̇?O2|aerobic capacity|voluntary (?:isometric )?contraction|work ?(?:load|rate)|power)|heart rate reserve|HR\\s?(?:max|peak|R)|HRR|V̇?O2\\s?(?:max|peak|R)|1\\s?-?RM|one[- ]repetition maximum|MVC|MVIC|W\\s?(?:max|peak))';
-const FITT_PATTERNS={
- F:[
-  new RegExp('\\b'+FITT_WORDNUM+'(?:\\s*(?:-|–|to)\\s*'+FITT_WORDNUM+')?\\s*(?:times?|sessions?|days?|d|x|×)\\s*(?:(?:per|a|each|every|\\/)\\s*(?:week|wk|day)|weekly|daily)\\b','gi'),
-  /\b(?:once|twice|thrice)\s+(?:(?:a|per|each)\s+)?(?:week|day)\b|\b(?:once|twice|thrice)\s+(?:weekly|daily)\b/gi,
-  /\b(?:every day|every other day|on alternate days)\b/gi,
-  /(?:매\s*)?주\s*당?\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:회|번|일)(?!\s*(?:측정|평가|검사))|(?:일주일에|1\s*주일?에)\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:회|번|일)|(?:하루|1\s*일|일)\s*\d+\s*(?:회|번)(?!\s*(?:측정|평가|검사))|격일(?:로)?/g
- ],
- I:[
-  new RegExp(FITT_NUM+'\\s*%\\s*(?:of\\s+)?'+FITT_I_REF,'gi'),
-  new RegExp('\\b(?:RPE|rating of perceived exertion|Borg(?:\\s+(?:CR-?10|RPE))?(?:\\s+scale)?)\\s*(?:\\([^)]*\\)\\s*)?(?:of|between|at|=)?\\s*\\d+(?:\\s*(?:-|–|to|and)\\s*\\d+)?','gi'),
-  /\b(?:low|light|moderate|high|vigorous)(?:\s*(?:-|to)\s*(?:moderate|high|vigorous))?[- ]intensity\b(?!\s+(?:interval|continuous))/gi,
-  /\b\d+\s*-?\s*RM\b(?!\s*(?:test|was|were))/g,
-  new RegExp('(?:(?:연령\\s*)?(?:예측\\s*)?최대\\s*심박\\s*수|여유\\s*심박\\s*수|예비\\s*심박\\s*수|최대\\s*산소\\s*(?:섭취량|소비량)|최대\\s*수의적?\\s*(?:등척성\\s*)?수축|1\\s*RM|1\\s*회\\s*최대\\s*반복(?:\\s*횟수)?|HR\\s*max|HRR)\\s*(?:\\([^)]*\\)\\s*)?의\\s*'+FITT_NUM+'\\s*%','gi'),
-  new RegExp(FITT_NUM+'\\s*%\\s*'+FITT_I_REF,'gi'),
-  /(?:운동\s*자각도|자각\s*운동\s*강도|RPE|Borg)\s*(?:척도)?\s*(?:\([^)]*\)\s*)?\d+(?:\s*[~\-–]\s*\d+)?/gi,
-  /(?:저|중|고|중등도|격렬한)\s*강도(?!\s*(?:인터벌|지속))/g
- ],
- Time:[
-  /\b\d+(?:\.\d+)?(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?[- ]?(?:min(?:ute)?s?|h(?:ours?|rs?)?)(?:\s+(?:each|per\s+(?:session|day|class|bout|visit)|a\s+day|daily|\/\s*(?:session|day))|[- ](?:long\s+)?(?:sessions?|bouts?|classes))\b/gi,
-  /\b(?:sessions?|bouts?|classes)\s+(?:of|lasting|lasted)\s+(?:approximately\s+|about\s+)?\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?)\b/gi,
-  /\bfor\s+\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?)\b(?!\s*(?:(?:per|a|each|\/)\s*week|weekly))/gi,
-  new RegExp('(?:회당|1\\s*회당?|한\\s*회(?:에|당)?|세션당|매\\s*회기?|회기당|1\\s*일|하루(?:에)?)\\s*'+FITT_NUM+'\\s*(?:분|시간)','g'),
-  new RegExp('(?<!(?:주당|일주일에|총)\\s*)'+FITT_NUM+'\\s*(?:분|시간)\\s*(?:씩|간|동안)','g')
- ],
- Type:[new RegExp('\\b'+FITT_TYPE_EN+'\\b','gi'),new RegExp(FITT_TYPE_KO,'g')],
- V:[
-  /\b(?:a\s+)?total of\s+\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:supervised\s+|training\s+|exercise\s+)?(?:sessions?|min(?:ute)?s?|h(?:ours?)?|MET[- ]?(?:min(?:ute)?s?|h(?:ours?)?)|kcal)\b(?:\s+(?:per|a|each)\s+week)?/gi,
-  /\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?|MET[- ]?(?:min(?:ute)?s?|h(?:ours?)?)|kcal)\s*(?:(?:per|a|each)\s+week|\/\s*(?:week|wk)|weekly)\b/gi,
-  new RegExp('(?:주당|일주일에|1\\s*주일?에|주)\\s*(?:총\\s*)?'+FITT_NUM+'\\s*(?:분|시간|MET|kcal)','g'),
-  /총\s*\d+\s*(?:회|분|시간|세션|회기)(?!\s*(?:측정|평가|검사))/g
- ],
- P:[
-  /\b(?:(?:was|were)\s+)?(?:progressively|gradually|incrementally|systematically)\s+(?:increased|progressed|advanced|adjusted|raised)\b[^.;,]{0,60}/gi,
-  /\b(?:increased|progressed|advanced|raised)\s+(?:by\s+\d[^.;,]{0,40}|(?:every|each)\s+[^.;,]{1,30}|weekly\b[^.;,]{0,20}|from\s+\d[^.;,]{0,50})/gi,
-  /\bprogressive(?:ly)?\s+(?:overload|increases?)\b[^.;,]{0,40}/gi,
-  /(?:점진적으로|점차(?:적으로)?|단계적으로|매주|매\s*\d+\s*주(?:마다)?|\d+\s*주(?:마다|차에|째에))[^.,;]{0,40}?(?:증가|늘|높|상향)[가-힣]*/g
- ]
-};
-const FITT_EXERCISE=new RegExp('\\b(?:exercis\\w*|train\\w*|programs?|programmes?|interventions?|sessions?|workouts?|intensity|duration|(?:work)?load|progress\\w*)\\b|운동|훈련|프로그램|중재|세션|회기|강도|부하|점진|'+FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i');
-const FITT_RESULT=/\b(?:significant\w*|p\s*[<=>≤]|improv(?:ed|ements?)|reduc(?:ed|tions?)|increases?\s+in|decrease[sd]?|compared with (?:the )?control|showed|found|resulted|effect sizes?|confidence interval|95%\s*CI)\b|유의|개선되|감소하였|감소했|증가하였|증가했|나타났|차이를 보|효과가 있/i;
-const FITT_MEASURE=/\b(?:measured|assessed|evaluated|outcomes?|tested|recorded|questionnaires?|scales?|scores?|follow[- ]?ups?)\b|측정|평가|검사|설문|척도|결과\s*변수|추적\s*관찰/i;
-const FITT_DELIVER=/\b(?:perform\w*|underw\w*|receiv\w*|participat\w*|complet\w*|consist\w*|undert\w*|engag\w*|attend\w*|trained|exercised|practi[cs]\w*|walked|cycled|comprised|involv\w*|delivered|prescribed|progress\w*|supervised|set at|maintained at|targeted|(?:exercise|training) intensity)\b|운동\s*강도|강도(?:를|는)\s*.{0,20}(?:설정|유지)|수행|실시|참여|받았|시행|적용|구성|진행|처방|훈련하|운동하/i;
-function fittSentenceOK(sentence){
- if(!FITT_EXERCISE.test(sentence)||FITT_RESULT.test(sentence))return false;
+const FITT_SEC='(?:s|secs?|seconds?)';
+const FITT_MIN='(?:min|mins|minutes?)';
+const FITT_TYPE_EN='(?:high[- ]intensity interval (?:training|exercise)|HIIT|(?:moderate[- ]intensity )?continuous (?:aerobic )?training|(?:stationary |recumbent )?(?:cycling|cycle ergometer(?: exercise| training)?|bicycle (?:exercise|training))|treadmill (?:walking|running|training|exercise)|Nordic walking|walking (?:exercise|program|training)|brisk walking|walking|running|jogging|swimming|aquatic (?:exercise|therapy|training)|water[- ]based exercise|aerobic (?:exercise|training)|(?:progressive )?resistance (?:exercise|training)|strength(?:ening)? (?:exercise|training|program)s?|weight training|endurance (?:exercise|training)|interval training|circuit training|Pilates|yoga|tai chi|qigong|(?:static |dynamic )?stretching(?: exercises?)?|balance (?:exercise|training)|core (?:stabili[sz]ation |strengthening |stability )?(?:exercise|training)s?|(?:lumbar |spinal |trunk |segmental )?stabili[sz]ation (?:exercise|training|program)s?|motor control (?:exercise|training)s?|plyometric (?:exercise|training)|elastic[- ]band (?:exercise|training)|Thera-?Band exercises?|neuromuscular (?:exercise|training)|proprioceptive (?:exercise|training)|isometric (?:exercise|training)s?|isokinetic (?:exercise|training)|eccentric (?:exercise|training)|McKenzie (?:exercises?|method|approach|protocol)|directional preference (?:exercises?|management)|repeated (?:end[- ]range )?movements?|whole[- ]body vibration training|inspiratory muscle training|aerobic dance|dance (?:exercise|training)|(?:active |passive )?neural (?:mobili[sz]ation|tissue mobili[sz]ation|gliding)(?: exercises?| techniques?)?|neurodynamic (?:mobili[sz]ation|exercises?|techniques?|treatment)|nerve (?:gliding|glides|flossing)(?: exercises?)?|(?:slider|tensioner|sliding|tensioning) (?:neural mobili[sz]ation )?(?:exercises?|techniques?|technique)|manual therapy|spinal (?:manipulation|mobili[sz]ation)|joint mobili[sz]ation|therapeutic exercises?|exercise therapy|home exercise program(?:me)?|bridging(?: exercises?)?|abdominal (?:drawing[- ]in|hollowing)(?: maneuver| exercises?)?|bird[- ]dog(?: exercises?)?|plank(?: exercises?)?)(?!\\s*(?:speed|tests?|distance|ability|capacity|performance|velocity|endurance test))';
+const FITT_TYPE_KO='(?:고강도\\s*인터벌\\s*(?:훈련|운동)|인터벌\\s*(?:훈련|운동)|(?:고정식\\s*)?자전거\\s*(?:에르고미터\\s*)?(?:운동|훈련)|자전거\\s*에르고미터|트레드밀\\s*(?:걷기|보행|달리기|운동|훈련)|노르딕\\s*워킹|걷기\\s*(?:운동|프로그램|훈련)|빠르게\\s*걷기|달리기|조깅|수영|수중\\s*(?:운동|치료|훈련)|유산소\\s*(?:운동|훈련)|(?:점진적\\s*)?저항\\s*(?:운동|훈련)|근력\\s*(?:강화\\s*)?(?:운동|훈련)|지구력\\s*(?:운동|훈련)|서킷\\s*(?:운동|훈련)|필라테스|요가|태극권|기공|스트레칭(?:\\s*운동)?|균형\\s*(?:운동|훈련)|코어\\s*(?:안정화\\s*|강화\\s*)?(?:운동|훈련)|(?:요부\\s*|허리\\s*|몸통\\s*|체간\\s*)?안정화\\s*운동|운동\\s*조절\\s*운동|플라이오메트릭\\s*(?:운동|훈련)|탄력\\s*밴드\\s*(?:운동|훈련)|세라밴드\\s*운동|신경근\\s*(?:운동|훈련)|고유수용성?\\s*(?:감각\\s*)?(?:운동|훈련)|등척성\\s*(?:운동|훈련)|등속성\\s*(?:운동|훈련)|원심성\\s*(?:운동|훈련)|맥켄지\\s*(?:운동|기법|방법)?|방향\\s*선호\\s*운동|반복\\s*움직임|전신\\s*진동\\s*(?:운동|훈련)|흡기\\s*근\\s*훈련|에어로빅\\s*댄스|댄스\\s*(?:운동|훈련)|신경\\s*가동(?:술|운동|기법)?|신경\\s*역동(?:\\s*(?:운동|기법|가동술))?|신경\\s*(?:활주|미끄럼)\\s*(?:운동|기법)?|(?:슬라이더|텐셔너)\\s*(?:운동|기법)?|도수\\s*치료|척추\\s*(?:교정|가동술)|관절\\s*가동술|치료적\\s*운동|운동\\s*치료|가정\\s*운동\\s*프로그램|브릿지\\s*운동|교각\\s*운동|복부\\s*(?:드로잉인|당기기)\\s*(?:운동)?|플랭크|걷기)(?!\\s*(?:속도|능력|검사|거리|수행|기능))';
+const FITT_I_REF='(?:(?:the\\s+)?(?:(?:age[- ])?predicted\\s+)?(?:maximal|maximum|max|peak)\\s+(?:heart rate|HR|oxygen (?:uptake|consumption)|V̇?O2|aerobic capacity|voluntary (?:isometric )?contraction|work ?(?:load|rate)|power)|heart rate reserve|HR\\s?(?:max|peak|R)|HRR|V̇?O2\\s?(?:max|peak|R)|1\\s?-?RM|one[- ]repetition maximum|MVC|MVIC|W\\s?(?:max|peak)|body ?weight)';
+// 각 항목: [code, sub, regex]
+const FITT_RULES=[
+ ['F','',new RegExp('\\b'+FITT_WORDNUM+'(?:\\s*(?:-|–|to)\\s*'+FITT_WORDNUM+')?\\s*(?:times?|sessions?|days?|d|x|×|visits?|classes)\\s*(?:(?:per|a|each|every|\\/)\\s*(?:week|wk|day)|weekly|daily)\\b','gi')],
+ ['F','',/\b(?:once|twice|thrice)\s+(?:(?:a|per|each)\s+)?(?:week|day)\b|\b(?:once|twice|thrice)\s+(?:weekly|daily)\b|\b(?:two|three|four|five|six|seven)\s+times\s+weekly\b/gi],
+ ['F','',/\b(?:every day|every other day|on alternate days|on consecutive days)\b|\bdaily\b(?!\s+(?:living|life|activities|activity|routine))/gi],
+ ['F','',/(?:매\s*)?주\s*당?\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:회|번|일)(?!\s*(?:측정|평가|검사))|(?:일주일에|1\s*주일?에)\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:회|번|일)|(?:하루|1\s*일|일)\s*\d+\s*(?:회|번)(?!\s*(?:측정|평가|검사))|격일(?:로)?|매일/g],
+ ['I','',new RegExp(FITT_NUM+'\\s*%\\s*(?:of\\s+)?(?:the\\s+)?(?:patient\'?s?\\s+)?'+FITT_I_REF,'gi')],
+ ['I','',new RegExp('\\b(?:RPE|rating of perceived exertion|Borg(?:\\s+(?:CR-?10|RPE))?(?:\\s+scale)?)\\s*(?:\\([^)]*\\)\\s*)?(?:of|between|at|=)?\\s*\\d+(?:\\s*(?:-|–|to|and)\\s*\\d+)?','gi')],
+ ['I','',/\b(?:low|light|moderate|high|vigorous|heavy|mild)(?:\s*(?:-|to)\s*(?:moderate|high|vigorous))?[- ]intensity\b(?!\s+(?:interval|continuous))/gi],
+ ['I','',/\b(?:light|low|moderate|medium|heavy|minimal|maximal|progressive)\s+(?:resistance|load|loading|weights?)\b(?!\s+(?:training|exercise))/gi],
+ ['I','',/\b(?:with(?:in)?\s+)?(?:a\s+)?(?:tolerated|tolerable|acceptable|mild)\s+(?:pain|discomfort)\b|\b(?:within|in)\s+(?:a\s+)?pain[- ]free\s+(?:range(?: of motion)?|zone|limits?)\b|\bpain[- ]free\s+(?:range(?: of motion)?|manner)\b|\b(?:to|until)\s+(?:the\s+)?(?:point of\s+)?(?:mild|slight|gentle|first)\s+(?:tension|stretch|discomfort|resistance)\b|\bwithout (?:provoking|increasing|reproducing) (?:pain|symptoms)\b/gi],
+ ['I','',/\b(?:yellow|red|green|blue|black|silver|gold)\s+(?:Thera-?Band|elastic (?:band|tubing)|resistance band)\b|\b\d+(?:\.\d+)?\s*(?:kg|lb|lbs)\b(?!\s*\/\s*m)/gi],
+ ['I','',/\b\d+\s*-?\s*RM\b(?!\s*(?:test|was|were))/g],
+ ['I','',new RegExp('(?:(?:연령\\s*)?(?:예측\\s*)?최대\\s*심박\\s*수|여유\\s*심박\\s*수|예비\\s*심박\\s*수|최대\\s*산소\\s*(?:섭취량|소비량)|최대\\s*수의적?\\s*(?:등척성\\s*)?수축|1\\s*RM|1\\s*회\\s*최대\\s*반복(?:\\s*횟수)?|HR\\s*max|HRR|체중)\\s*(?:\\([^)]*\\)\\s*)?의\\s*'+FITT_NUM+'\\s*%','gi')],
+ ['I','',new RegExp(FITT_NUM+'\\s*%\\s*'+FITT_I_REF,'gi')],
+ ['I','',/(?:운동\s*자각도|자각\s*운동\s*강도|RPE|Borg)\s*(?:척도)?\s*(?:\([^)]*\)\s*)?\d+(?:\s*[~\-–]\s*\d+)?/gi],
+ ['I','',/(?:저|중|고|중등도|격렬한)\s*강도(?!\s*(?:인터벌|지속))|통증\s*(?:이\s*)?없는\s*범위(?:\s*내)?|(?:견딜\s*수\s*있는|참을\s*수\s*있는)\s*(?:통증|범위)|(?:약한|가벼운|중간|강한)\s*(?:저항|부하)/g],
+ ['Time','hold',new RegExp('\\b(?:hold|holds|held|holding|maintained|sustained|kept)\\b[^.;]{0,25}?\\b(?:for\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?'+FITT_SEC+'\\b|\\b\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?'+FITT_SEC+'\\s+(?:holds?|isometric (?:hold|contraction)s?)\\b|\\b\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?'+FITT_SEC+'\\s+(?:per|each)\\s+(?:repetition|rep|stretch|contraction)\\b','gi')],
+ ['Time','hold',/\d+(?:\s*[~\-–]\s*\d+)?\s*초\s*(?:간|씩|동안)?\s*(?:유지|버티|지속)/g],
+ ['Time','rest',new RegExp('\\b\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?(?:'+FITT_SEC+'|'+FITT_MIN+')\\s+(?:of\\s+)?rest(?:ing)?(?:\\s+(?:time|period|interval))?(?:\\s+between\\s+(?:the\\s+)?\\w+)?|\\b(?:a\\s+)?rest(?:ing)?\\s+(?:time|period|interval)s?\\s+(?:of\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?(?:'+FITT_SEC+'|'+FITT_MIN+')(?:\\s+between\\s+(?:the\\s+)?\\w+)?|\\brest(?:ed)?\\s+(?:for\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?[- ]?(?:'+FITT_SEC+'|'+FITT_MIN+')(?:\\s+between\\s+(?:the\\s+)?\\w+)?','gi')],
+ ['Time','rest',/\d+(?:\s*[~\-–]\s*\d+)?\s*(?:초|분)\s*(?:간|의|씩)?\s*휴식|휴식\s*(?:시간)?\s*(?:은|을|:)?\s*\d+(?:\s*[~\-–]\s*\d+)?\s*(?:초|분)/g],
+ ['Time','',new RegExp('\\b\\d+(?:\\.\\d+)?(?:\\s*(?:-|–|to)\\s*\\d+(?:\\.\\d+)?)?[- ]?(?:'+FITT_MIN+'|h(?:ours?|rs?)?)(?:\\s+(?:each|per\\s+(?:session|day|class|bout|visit|treatment)|a\\s+day|daily|\\/\\s*(?:session|day))|[- ](?:long\\s+)?(?:sessions?|bouts?|classes|treatments?))\\b','gi')],
+ ['Time','',new RegExp('\\b(?:sessions?|bouts?|classes|treatments?)\\s+(?:of|lasting|lasted|lasted for|took)\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*(?:'+FITT_MIN+'|h(?:ours?)?)\\b|\\b(?:session|exercise|treatment|training) (?:duration|time) (?:was|of)\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*'+FITT_MIN+'\\b','gi')],
+ ['Time','',new RegExp('\\bfor\\s+(?:approximately\\s+|about\\s+)?\\d+(?:\\s*(?:-|–|to)\\s*\\d+)?\\s*(?:'+FITT_MIN+'|h(?:ours?)?)\\b(?!\\s*(?:(?:per|a|each|\\/)\\s*week|weekly|of rest|rest))','gi')],
+ ['Time','',new RegExp('(?:회당|회기당|1\\s*회당?|한\\s*회(?:에|당)?|세션당|매\\s*회기?|1\\s*일|하루(?:에)?)\\s*'+FITT_NUM+'\\s*(?:분|시간)','g')],
+ ['Time','',new RegExp('(?<!(?:주당|일주일에|총)\\s*)'+FITT_NUM+'\\s*(?:분|시간)\\s*(?:씩|간|동안)(?!\\s*휴식)','g')],
+ ['Type','',new RegExp('\\b'+FITT_TYPE_EN+'\\b','gi')],
+ ['Type','',new RegExp(FITT_TYPE_KO,'g')],
+ ['V','',/\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*sets?\s*(?:of|×|x)\s*\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:repetitions?|reps?|times)\b|\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:repetitions?|reps?)\s*(?:(?:over|in|for|×|x|of|per set,?)\s*\d+(?:\s*(?:-|–|to)\s*\d+)?\s*sets?)?\b|\b\d+\s*(?:×|x)\s*\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:repetitions?|reps?)?(?=\s|,|;|\.|$)(?!\s*(?:cm|mm|m\b|design|factorial))|\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*sets?\b(?!\s+(?:of\s+)?(?:data|outcomes?|questionnaires?))/gi],
+ ['V','',/\b(?:a\s+)?total of\s+\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:supervised\s+|training\s+|exercise\s+|treatment\s+)?(?:sessions?|min(?:ute)?s?|h(?:ours?)?|MET[- ]?(?:min(?:ute)?s?|h(?:ours?)?)|kcal|repetitions?)\b(?:\s+(?:per|a|each)\s+week)?|\b\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:min(?:ute)?s?|h(?:ours?)?|MET[- ]?(?:min(?:ute)?s?|h(?:ours?)?)|kcal)\s*(?:(?:per|a|each)\s+week|\/\s*(?:week|wk)|weekly)\b|\b\d+\s+(?:treatment |exercise |training |supervised |physiotherapy )?sessions\s+(?:over|in|during|across)\s+(?:a\s+)?\d+\s*(?:-\s*)?(?:weeks?|months?)\b|\b(?:training|exercise|weekly) (?:load|volume) (?:of|was)\s+[^.;,]{1,30}/gi],
+ ['V','',new RegExp('(?:주당|일주일에|1\\s*주일?에|주)\\s*(?:총\\s*)?'+FITT_NUM+'\\s*(?:분|시간|MET|kcal)','g')],
+ ['V','',/총\s*\d+\s*(?:회|분|시간|세션|회기|반복)(?!\s*(?:측정|평가|검사))|\d+\s*회씩\s*\d+\s*세트|\d+\s*세트(?:씩)?\s*(?:×|x)?\s*\d+\s*회(?:\s*반복)?|\d+\s*(?:회\s*반복|세트)|\d+\s*회\s*×\s*\d+\s*세트/g],
+ ['P','',/\b(?:(?:was|were)\s+)?(?:progressively|gradually|incrementally|systematically)\s+(?:increased|progressed|advanced|adjusted|raised|intensified)\b[^.;,]{0,60}/gi],
+ ['P','',/\b(?:increased|progressed|advanced|raised)\s+(?:by\s+\d[^.;,]{0,40}|(?:every|each)\s+[^.;,]{1,30}|weekly\b[^.;,]{0,20}|from\s+\d[^.;,]{0,50})/gi],
+ ['P','',/\bprogressive(?:ly)?\s+(?:overload|increases?)\b[^.;,]{0,40}|\b(?:gradual|stepwise|graded|progressive)\s+progression\b[^.;,]{0,40}|\bprogression (?:criteria|criterion|was based on|was guided by|occurred when)\b[^.;]{0,70}/gi],
+ ['P','',/\b(?:increas(?:ed|ing)|progress(?:ed|ing))\s+(?:the\s+)?(?:resistance|repetitions|number of (?:repetitions|sets)|load|difficulty|exercise duration|duration|intensity|level)\b[^.;,]{0,40}|\b(?:were|was)\s+progressed\s+(?:to|from|when|once|if|as)\b[^.;]{0,60}|\b(?:if possible,?\s+)?progressed at each session\b|\bwhen (?:the\s+)?(?:patients?|participants?|subjects?)\s+(?:could|was able to|were able to|completed)\b[^.;]{0,60}/gi],
+ ['P','',/\b(?:according to|based on|as (?:per|tolerated by)|guided by|depending on)\s+(?:the\s+)?(?:patient'?s?\s+|participant'?s?\s+|individual\s+)?(?:tolerance|tolerability|symptoms?|pain(?:\s+response)?|ability|capacity|performance)\b|\bas tolerated\b|\bpain[- ](?:guided|contingent|monitored)\s+(?:progression|approach)\b|\btolerance[- ]based progression\b/gi],
+ ['P','',/(?:점진적으로|점차(?:적으로)?|단계적으로|매주|매\s*\d+\s*주(?:마다)?|\d+\s*주(?:마다|차에|째에))[^.,;]{0,40}?(?:증가|늘|높|상향)[가-힣]*|(?:통증|내성|증상|능력|수행\s*능력)에\s*따라[^.,;]{0,30}|(?:수행할\s*수\s*있(?:으면|을\s*때)|가능해지면|통증이\s*없으면)[^.,;]{0,40}/g],
+ ['D','',/\b(?:for|over|during)\s+(?:a\s+(?:period|total)\s+of\s+)?(?:\d+|one|two|three|four|five|six|eight|ten|twelve)\s*(?:-\s*)?(?:consecutive\s+)?(?:weeks?|months?)\b|\b\d+[- ]week\s+(?:program(?:me)?|intervention|period|training|treatment|course)\b/gi],
+ ['D','',/\d+\s*(?:주|개월)\s*(?:간|동안)|\d+\s*주\s*(?:프로그램|중재)/g]
+];
+// 앱의 관심 중재 이름(한·영)도 유형으로 인식
+const FITT_TYPE_EXTRA=(()=>{try{return INTERESTS.flatMap(x=>[x.ko,x.kci,...String(x.en||'').split(/\s*\/\s*|\s*\(|\)/)]).map(s=>String(s||'').replace(/\(.*?\)/g,'').trim()).filter(s=>s.length>3)}catch(_){return []}})();
+if(FITT_TYPE_EXTRA.length)FITT_RULES.push(['Type','',new RegExp('(?:'+FITT_TYPE_EXTRA.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*')).join('|')+')','gi')]);
+const FITT_EXERCISE=new RegExp('\\b(?:exercis\\w*|train\\w*|programs?|programmes?|interventions?|sessions?|workouts?|intensity|duration|(?:work)?load|progress\\w*|techniques?|mobili[sz]ation|stretch\\w*|protocol|repetitions?|reps|sets?|treatments?|therapy|resistance|tolerance|tolerated|hold\\w*|held|contractions?|positions?)\\b|운동|유지|자세|훈련|프로그램|중재|세션|회기|강도|부하|점진|기법|가동술|반복|세트|치료|휴식|'+FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i');
+const FITT_RESULT=/\b(?:significant\w*|p\s*[<=>≤]|improv(?:ed|ements?)|reduc(?:ed|tions?)|increases?\s+in|decrease[sd]?|compared with (?:the )?control|showed|found|resulted|effect sizes?|confidence interval|95%\s*CI|odds ratio|mean difference)\b|유의|개선되|감소하였|감소했|증가하였|증가했|나타났|차이를 보|효과가 있/i;
+const FITT_MEASURE=/\b(?:measured|assessed|evaluated|outcomes?|tested|recorded|questionnaires?|scales?|scores?|follow[- ]?ups?|examined|reliability|goniometer|inclinometer)\b|측정|평가|검사|설문|척도|결과\s*변수|추적\s*관찰/i;
+const FITT_DELIVER=/\b(?:perform\w*|underw\w*|receiv\w*|participat\w*|complet\w*|consist\w*|undert\w*|engag\w*|attend\w*|trained|exercised|practi[cs]\w*|walked|cycled|comprised|involv\w*|delivered|prescribed|progress\w*|supervised|set at|maintained at|targeted|carried out|applied|instructed|repeated|given|(?:exercise|training) intensity)\b|운동\s*강도|강도(?:를|는)\s*.{0,20}(?:설정|유지)|수행|실시|참여|받았|시행|적용|구성|진행|처방|훈련하|운동하|반복하/i;
+function fittSentenceOK(sentence,loose){
+ if(FITT_RESULT.test(sentence))return false;
+ if(loose)return true;
+ if(!FITT_EXERCISE.test(sentence))return false;
  return !FITT_MEASURE.test(sentence)||FITT_DELIVER.test(sentence);
 }
 function fittSentences(text,from,to){
@@ -2295,8 +2310,8 @@ function fittSentences(text,from,to){
  out.push([from+start,to]);
  return out.filter(([s,e])=>e>s);
 }
-// Methods 범위: 'met' 행은 전체, '초록 전문'은 Methods 제목 구간(제목이 없으면 전체)에서 운동 방법 문장만
-function fittScopes(text,whole){
+// Methods 범위: whole=true면 전체, 아니면(초록 전문) Methods 제목 구간, 제목이 없으면 운동 방법 문장만
+function fittScopes(text,whole,loose){
  let ranges=[[0,text.length]];
  if(!whole){
   const hits=[...text.matchAll(abstractHeadings())];
@@ -2304,98 +2319,386 @@ function fittScopes(text,whole){
    ranges=hits.map((hit,i)=>[hit.index+hit[0].length,hits[i+1]?.index??text.length,labelToSec(hit[1])]).filter(r=>r[2]==='met').map(([s,e])=>[s,e]);
   }
  }
- return ranges.flatMap(([s,e])=>fittSentences(text,s,e)).filter(([s,e])=>fittSentenceOK(text.slice(s,e)));
+ return ranges.flatMap(([s,e])=>fittSentences(text,s,e)).filter(([s,e])=>fittSentenceOK(text.slice(s,e),loose));
 }
-function fittMarks(text,whole){
+function fittMarks(text,whole,loose){
  text=String(text||'');
  const found=[];
- for(const [s,e] of fittScopes(text,whole)){
+ for(const [s,e] of fittScopes(text,whole,loose)){
   const part=text.slice(s,e);
-  for(const [code,list] of Object.entries(FITT_PATTERNS))for(const re of list){
+  for(const [code,sub,re] of FITT_RULES){
    re.lastIndex=0;let m;
    while((m=re.exec(part))){
     if(!m[0].trim()){re.lastIndex++;continue}
     const raw=m[0].replace(/[\s,;:]+$/,'');
-    found.push({start:s+m.index,end:s+m.index+raw.length,code,text:raw});
+    found.push({start:s+m.index,end:s+m.index+raw.length,code,sub,text:raw,sentence:[s,e]});
    }
   }
  }
- // 겹치면 더 긴 표현 하나만 남김(예: high-intensity interval training → Type)
+ // 겹치면 더 긴 표현 하나만 남김(예: high-intensity interval training → 유형)
  found.sort((a,b)=>(b.end-b.start)-(a.end-a.start)||a.start-b.start);
  const kept=[];
  for(const f of found)if(!kept.some(k=>f.start<k.end&&k.start<f.end))kept.push(f);
  const seenType=new Set();
  return kept.sort((a,b)=>a.start-b.start).filter(f=>{
   if(f.code!=='Type')return true;
-  const key=f.text.toLowerCase().replace(/\s+/g,'');
+  const key=f.text.toLowerCase().replace(/\s+/g,'')+'@'+f.sentence[0];
   if(seenType.has(key))return false;seenType.add(key);return true;
  });
 }
-function fittHTML(text,whole){
+function fittTagHTML(f){
+ const label=f.code==='D'?'연구·중재 전체 기간(FITT-VP 아님)':(FITT_CODES.find(c=>c[0]===f.code)||[])[1]+(f.sub?' · '+FITT_SUB_LABEL[f.sub]+' 시간':'');
+ return '<span class="fitt-tag'+(f.code==='D'?' period':'')+'" title="'+H(label)+'">'+H(fittTagText(f.code,f.sub))+'</span>';
+}
+function fittHTML(text,whole,loose){
  text=String(text||'');
- const marks=fittMarks(text,whole);
  let html='',at=0;
- for(const f of marks){
-  html+=H(text.slice(at,f.end))+'<span class="fitt-tag" title="'+H(FITT_CODES.find(c=>c[0]===f.code)[1])+'">('+f.code+')</span>';
-  at=f.end;
- }
+ for(const f of fittMarks(text,whole,loose)){html+=H(text.slice(at,f.end))+fittTagHTML(f);at=f.end}
  return html+H(text.slice(at));
 }
-function fittAbstractCodes(it){
- return new Set(fittMarks(fullAbstract(it),false).map(f=>f.code));
+
+/* ---------- 원문 확보 ---------- */
+const FITT_EXCLUDE_HEAD=/^(?:\d+(?:\.\d+)*\.?\s*)?(?:intro(?:duction)?|background|literature review|results?|findings|discussion|conclusions?|limitations?|strengths? and limitations|references?|bibliography|acknowledg\w*|funding|conflicts? of interest|competing interests?|declarations?|author(?:s'?)? contributions?|data availability|ethics(?: approval| statement)?|abbreviations|서론|배경|결과|고찰|결론|참고\s*문헌|감사의\s*글)\b/i;
+const FITT_SKIP_SUBHEAD=/\b(?:outcome(?:s| measures?| assessments?)?|measurements?|assessments?|statistic\w*|data analys[ie]s|sample size|power calculation|randomi[sz]ation|allocation|blinding|masking|ethic\w*|recruitment|eligibility|inclusion|exclusion|study population|participants?|subjects?)\b|결과\s*측정|평가\s*도구|측정\s*(?:도구|방법)|통계|표본\s*크기|무작위\s*배정|연구\s*대상/i;
+const FITT_METHOD_HEAD=/\b(?:methods?|materials|methodology|interventions?|exercise|training|protocol|procedures?|programs?|programmes?|treatments?|therapy|rehabilitation|prescription|design|group|techniques?|mobili[sz]ation)\b|방법|중재|운동|훈련|프로그램|치료|절차|군$/i;
+const FITT_TABLE_OK=/\b(?:exercises?|training|protocol|programs?|programmes?|interventions?|sessions?|sets|repetitions|reps|frequency|intensity|progression|dosage|parameters|prescription|treatment)\b|운동|훈련|프로그램|중재|세트|반복|빈도|강도/i;
+const FITT_TABLE_NO=/\b(?:baseline characteristics|demographic|outcomes? (?:at|over)|mean difference|within[- ]group|between[- ]group|risk of bias|search strategy)\b|기초\s*특성|일반적\s*특성/i;
+function fittXmlTableText(t){
+ const rows=Array.from(t.querySelectorAll('tr')).map(tr=>Array.from(tr.children).map(c=>c.textContent.replace(/\s+/g,' ').trim()).filter(Boolean).join(' | '));
+ return rows.filter(Boolean).join('\n');
 }
+function fittSegmentsFromXML(doc){
+ const segs=[];
+ const body=doc.querySelector('article > body');
+ const groupOf=h=>/\bgroups?\b|\barms?\b|군$|군\s/i.test(h)?h:'';
+ function visit(sec,path,inScope,group){
+  const children=Array.from(sec.children);
+  const heading=(children.find(x=>x.localName==='title')?.textContent||'').replace(/\s+/g,' ').trim();
+  const type=sec.getAttribute('sec-type')||'';
+  if(FITT_EXCLUDE_HEAD.test(heading)||/^(?:intro|results?|discussion|conclusions?|supplementary-material|references)$/i.test(type))return;
+  const scope=inScope||FITT_METHOD_HEAD.test(heading)||/methods/i.test(type);
+  const where=[...path,heading].filter(Boolean);
+  const skip=FITT_SKIP_SUBHEAD.test(heading)&&!/\b(?:exercise|training|intervention|treatment)\b|운동|중재/i.test(heading);
+  const g=groupOf(heading)||group;
+  if(scope&&!skip){
+   children.filter(x=>x.localName==='p'||x.localName==='list').forEach(p=>{
+    const text=p.textContent.replace(/\s+/g,' ').trim();
+    if(text)segs.push({text,where:'본문 · '+(where.join(' > ')||'Methods'),kind:'body',group:g});
+   });
+  }
+  children.filter(x=>x.localName==='sec').forEach(child=>visit(child,where,scope,g));
+ }
+ if(body){
+  const tops=Array.from(body.children).filter(x=>x.localName==='sec');
+  tops.forEach(sec=>visit(sec,[],false,''));
+  // 섹션 구분이 없는 본문
+  if(!tops.length)Array.from(body.querySelectorAll('p')).forEach(p=>segs.push({text:p.textContent.replace(/\s+/g,' ').trim(),where:'본문',kind:'body',group:''}));
+ }
+ doc.querySelectorAll('table-wrap').forEach(t=>{
+  const label=(t.querySelector('label')?.textContent||'표').trim();
+  const caption=(t.querySelector('caption')?.textContent||'').replace(/\s+/g,' ').trim();
+  const text=fittXmlTableText(t);
+  if(!text||FITT_TABLE_NO.test(caption)||!FITT_TABLE_OK.test(caption+' '+text.slice(0,600)))return;
+  segs.push({text:(caption?caption+'\n':'')+text,where:label+(caption?' · '+caption.slice(0,80):''),kind:'table',table:label,group:''});
+ });
+ doc.querySelectorAll('back app, app-group > app, boxed-text').forEach(a=>{
+  const title=(a.querySelector('title')?.textContent||'부록').trim();
+  a.querySelectorAll('p').forEach(p=>{const text=p.textContent.replace(/\s+/g,' ').trim();if(text&&!a.querySelector('table-wrap')?.contains(p))segs.push({text,where:'부록 · '+title,kind:'appendix',group:'',loose:FITT_TABLE_OK.test(title)})});
+ });
+ doc.querySelectorAll('supplementary-material').forEach(s=>{
+  const text=s.textContent.replace(/\s+/g,' ').trim();
+  if(text&&FITT_TABLE_OK.test(text))segs.push({text,where:'보충 자료 설명',kind:'appendix',group:''});
+ });
+ return segs;
+}
+function fittSegmentsFromPages(pages){
+ // pages: [{page,text}] — 제목 줄로 Methods~Results 구간, 표 제목, 부록을 찾음(줄바꿈된 문장은 이어 붙임)
+ const lines=[];pages.forEach(p=>String(p.text).split('\n').forEach(line=>{line=line.trim();if(line)lines.push({page:p.page,line})}));
+ const short=l=>l.length<70&&!/[.,;:]$/.test(l);
+ const methodRe=/^(?:\d+(?:\.\d+)*\.?\s*)?(?:(?:materials? (?:and|&) )?methods?|methodology|patients? and methods|subjects? and methods|participants? and methods|연구\s*방법|대상\s*및\s*방법)$/i;
+ const stopRe=/^(?:\d+(?:\.\d+)*\.?\s*)?(?:results?|findings|discussion|conclusions?|references|acknowledg\w*|결과|고찰|결론|참고\s*문헌)$/i;
+ const appRe=/^(?:appendix|appendices|supplementary (?:material|file|table)s?|부록)\b/i;
+ const subRe=/^\d+(?:\.\d+)+\.?\s+\S/;
+ const segs=[];let mode='',head='',skip=false,buf=[],bufPage=0;
+ const flush=()=>{
+  let text='';for(const l of buf)text=/[A-Za-z]-$/.test(text)&&/^[a-z]/.test(l)?text.slice(0,-1)+l:(text?text+' ':'')+l;
+  text=text.replace(/\s+/g,' ').trim();
+  if(text&&mode&&!skip)segs.push({text,where:(mode==='appendix'?'부록':'본문')+(head?' · '+head:'')+' · '+bufPage+'쪽',page:bufPage,kind:mode==='appendix'?'appendix':'body',group:/\bgroups?\b|군$/i.test(head)?head.replace(/^\d+(?:\.\d+)*\.?\s*/,''):'',loose:mode==='appendix'&&FITT_TABLE_OK.test(head)});
+  buf=[];
+ };
+ for(let i=0;i<lines.length;i++){
+  const {page,line}=lines[i];
+  if(/^(?:table|표)\s*\d+/i.test(line)){
+   flush();
+   const block=[line];let j=i+1;
+   while(j<lines.length&&j<i+60&&!/^(?:table|figure|fig\.|표|그림)\s*\d+/i.test(lines[j].line)&&!(short(lines[j].line)&&(stopRe.test(lines[j].line)||subRe.test(lines[j].line)||methodRe.test(lines[j].line))))block.push(lines[j++].line);
+   const text=block.join('\n');
+   if(FITT_TABLE_OK.test(text)&&!FITT_TABLE_NO.test(line))segs.push({text,where:line.slice(0,60)+' · '+page+'쪽',page,kind:'table',table:(line.match(/^(?:table|표)\s*\d+/i)||['표'])[0],group:''});
+   i=j-1;continue;
+  }
+  if(short(line)&&methodRe.test(line)){flush();mode='body';head=line;skip=false;bufPage=page;continue}
+  if(short(line)&&appRe.test(line)){flush();mode='appendix';head=line;skip=false;bufPage=page;continue}
+  if(short(line)&&stopRe.test(line)){flush();mode='';head='';continue}
+  if(mode&&short(line)&&subRe.test(line)){flush();head=line;skip=FITT_SKIP_SUBHEAD.test(line)&&!/\b(?:exercise|training|intervention|treatment)\b|운동|중재/i.test(line);bufPage=page;continue}
+  if(mode){if(!buf.length)bufPage=page;buf.push(line)}
+ }
+ flush();
+ // Methods 제목을 못 찾은 PDF: 참고문헌 앞까지 전체를 운동 방법 문장 필터로만 분석
+ if(!segs.some(s=>s.kind==='body')){
+  pages.forEach(p=>{const cut=String(p.text).split(/\n\s*(?:references|참고\s*문헌)\s*\n/i)[0];segs.push({text:cut.replace(/-\n(?=[a-z])/g,'').replace(/\s+/g,' '),where:'본문(구간 미확인) · '+p.page+'쪽',page:p.page,kind:'body',group:'',strict:true})});
+ }
+ return segs;
+}
+let fittPdfjs=null;
+async function fittLoadPdfjs(){
+ if(fittPdfjs)return fittPdfjs;
+ const bases=['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/','https://unpkg.com/pdfjs-dist@4.10.38/build/'];
+ let last;
+ for(const base of bases)try{
+  const lib=await import(base+'pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+  return fittPdfjs=lib;
+ }catch(e){last=e}
+ throw new Error('PDF.js를 불러오지 못했습니다'+(last?' ('+(last.message||last)+')':''));
+}
+async function fittPdfPages(data){
+ const lib=await fittLoadPdfjs();
+ const pdf=await lib.getDocument({data}).promise;
+ const pages=[];
+ for(let n=1;n<=pdf.numPages;n++){
+  const page=await pdf.getPage(n);
+  const content=await page.getTextContent();
+  let text='';
+  for(const item of content.items){text+=item.str+(item.hasEOL?'\n':(item.str&&!/\s$/.test(item.str)?' ':''))}
+  pages.push({page:n,text:text.replace(/-\n(?=[a-z])/g,'').replace(/[ \t]+/g,' ')});
+ }
+ const chars=pages.reduce((n,p)=>n+p.text.replace(/\s/g,'').length,0);
+ if(chars<150*pages.length)throw Object.assign(new Error('이미지 기반 PDF로 보여 텍스트를 추출하지 못했습니다(OCR 필요).'),{pdfText:true});
+ return pages;
+}
+async function fittFetchPdf(url){
+ const c=new AbortController();const t=setTimeout(()=>c.abort(),25000);
+ try{
+  const r=await fetch(url,{signal:c.signal});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const buf=await r.arrayBuffer();
+  if(new TextDecoder().decode(new Uint8Array(buf.slice(0,5)))!=='%PDF-')throw new Error('PDF 파일이 아닌 응답(로그인·안내 페이지)');
+  return buf;
+ }catch(e){throw new Error(e.name==='AbortError'?'시간 초과':(/Failed to fetch|NetworkError|CORS/i.test(e.message)?'브라우저 보안(CORS)으로 차단됨':e.message))}
+ finally{clearTimeout(t)}
+}
+function fittUnpaywallEmail(){try{return localStorage.getItem('aidxUnpaywallEmail')||''}catch(_){return ''}}
+let fittS2Last=0;
+async function fittS2Throttle(){const wait=fittS2Last+1100-Date.now();if(wait>0)await sleep(wait);fittS2Last=Date.now()}
+// 원문 확보 순서: ID 확인 → PMC XML(Europe PMC·PMC) → Semantic Scholar 공개 PDF → Unpaywall → 학술지 공개 HTML
+async function fittAcquire(it,tried){
+ const notes=[];
+ it.pmid=String(it.pmid||'').trim();it.doi=cleanDOI(it.doi);it.pmcid=it.pmcid?cleanPMCID(it.pmcid):'';
+ if(!hasPMC(it)&&(it.pmid||it.doi)){try{await resolvePaper(it,notes);it.pmcid=it.pmcid?cleanPMCID(it.pmcid):''}catch(_){}tried.push(['ID 확인',hasPMC(it)?'PMCID '+it.pmcid:'PMCID 없음'])}
+ if(hasPMC(it)){
+  const open=await retrieveOpenXML(it.pmcid,notes).catch(()=>null);
+  notes.forEach(n=>tried.push(['PMC 공개 본문',n]));notes.length=0;
+  if(open)return {kind:'xml',doc:open.doc,source:open.source+' 전문 XML',url:'https://pmc.ncbi.nlm.nih.gov/articles/'+it.pmcid+'/'};
+ }else tried.push(['PubMed Central','PMCID가 없어 PMC 전문을 조회하지 않음']);
+ const pdfUrls=[];
+ const s2id=it.doi?'DOI:'+it.doi:it.pmid?'PMID:'+it.pmid:'';
+ if(s2id){
+  try{await fittS2Throttle();const d=await fx('https://api.semanticscholar.org/graph/v1/paper/'+encodeURIComponent(s2id)+'?fields=openAccessPdf');
+   if(d?.openAccessPdf?.url){pdfUrls.push(['Semantic Scholar 공개 PDF',d.openAccessPdf.url]);tried.push(['Semantic Scholar','공개 PDF 링크 있음'])}else tried.push(['Semantic Scholar','공개 PDF 링크 없음'])}
+  catch(e){tried.push(['Semantic Scholar',fetchReason(e)])}
+ }
+ const htmlUrls=[];
+ if(it.doi){
+  const email=fittUnpaywallEmail();
+  if(email){
+   try{const d=await fx('https://api.unpaywall.org/v2/'+encodeURIComponent(it.doi)+'?email='+encodeURIComponent(email));
+    const locs=[d?.best_oa_location,...(d?.oa_locations||[])].filter(Boolean);
+    locs.forEach(l=>{if(l.url_for_pdf)pdfUrls.push(['Unpaywall 공개 PDF',l.url_for_pdf]);else if(l.url_for_landing_page)htmlUrls.push(['Unpaywall 공개 HTML',l.url_for_landing_page])});
+    tried.push(['Unpaywall',locs.length?'공개 원문 위치 '+locs.length+'곳':'합법적 공개 원문 없음'])}
+   catch(e){tried.push(['Unpaywall',fetchReason(e)])}
+  }else tried.push(['Unpaywall','이메일을 입력하면 조회합니다(Unpaywall 이용 조건)']);
+  htmlUrls.push(['학술지 공개 HTML','https://doi.org/'+it.doi]);
+ }
+ const seen=new Set();let pdfError=null;
+ for(const [source,url] of pdfUrls){
+  if(seen.has(url))continue;seen.add(url);
+  try{const pages=await fittPdfPages(await fittFetchPdf(url));return {kind:'pdf',pages,source,url}}
+  catch(e){tried.push([source,e.message]);if(e.pdfText)pdfError=e}
+ }
+ for(const [source,url] of htmlUrls){
+  if(seen.has(url))continue;seen.add(url);
+  try{
+   const html=await fx(url,'text',15000);
+   const doc=new DOMParser().parseFromString(html,'text/html');
+   doc.querySelectorAll('script,style,nav,header,footer,aside').forEach(x=>x.remove());
+   const text=(doc.querySelector('article')||doc.body)?.innerText||doc.body?.textContent||'';
+   if(text.replace(/\s/g,'').length<3000||!/\bmethods?\b/i.test(text))throw new Error('본문이 없는 페이지(초록·로그인 안내)');
+   return {kind:'pdf',pages:[{page:1,text:text.replace(/\n{2,}/g,'\n')}],source,url,html:true};
+  }catch(e){tried.push([source,/Failed to fetch|CORS|NetworkError/i.test(e.message||'')?'브라우저 보안(CORS)으로 차단됨':(e.message||fetchReason(e))])}
+ }
+ if(pdfError)throw pdfError;
+ return null;
+}
+function fittGroupOfSentence(s){
+ if(/\b(?:all|both|each|the three|the two)\s+(?:study\s+)?groups?\b|모든\s*군|두\s*군|각\s*군/i.test(s))return '모든 군 공통';
+ const m=s.match(/\b((?:experimental|intervention|treatment|exercise|control|comparison|sham|placebo|usual[- ]care|[A-Z][\w-]+(?:\s+[A-Za-z-]+)?)\s+group)\b|\b(group\s+(?:[A-D1-4]|I{1,3}))\b|\(([A-Z]{1,3}[- ]?(?:G|group))\)|([가-힣A-Za-z]+\s*군)(?=[은는이가에의을를\s])/);
+ if(!m)return '';
+ const g=(m[1]||m[2]||m[3]||m[4]).trim();
+ return /^(?:the|each|this|that|one|a|every|study|our|both|all)\s+group$/i.test(g)?'':g;
+}
+const FITT_MODALITY=/\b(?:TENS|transcutaneous electrical|electrotherapy|electrical stimulation|interferential|ultrasound therapy|therapeutic ultrasound|hot packs?|cold packs?|heat(?:ing)? pads?|shock ?wave|ESWT|laser|diathermy|infrared)\b|전기\s*자극|경피\s*신경|초음파\s*치료|온열|핫팩|냉찜질|충격파|레이저/i;
+function fittAnalyzeSegments(segs,source,url){
+ const hits=[];
+ for(const seg of segs){
+  const loose=seg.kind==='table'||!!seg.loose;
+  let current=seg.group||'';
+  const marks=fittMarks(seg.text,true,loose&&!seg.strict);
+  const bySentence=new Map();
+  marks.forEach(f=>{const k=f.sentence[0];if(!bySentence.has(k))bySentence.set(k,[]);bySentence.get(k).push(f)});
+  for(const [start,list] of [...bySentence.entries()].sort((a,b)=>a[0]-b[0])){
+   const [s,e]=list[0].sentence;const sentence=seg.text.slice(s,e).trim();
+   const g=fittGroupOfSentence(sentence);if(g&&g!=='모든 군 공통')current=g;
+   const group=g||current||'군 구분 없음';
+   // 운동이 아닌 물리치료 기기(TENS·초음파·온열 등)만 다룬 문장은 운동 FITT-VP에서 제외
+   if(FITT_MODALITY.test(sentence)&&!new RegExp(FITT_TYPE_EN+'|'+FITT_TYPE_KO,'i').test(sentence)&&!/\b(?:exercis\w*|training|stretch\w*)\b|운동|훈련/i.test(sentence))continue;
+   for(const f of list){
+    if(f.code==='Type'&&/\bcontrol group\b|대조군/i.test(sentence)&&/\bno (?:exercise|intervention|treatment)\b|운동을?\s*하지/i.test(sentence))continue;
+    hits.push({code:f.code,sub:f.sub,value:f.text,sentence:sentence.length>320?'…'+sentence.slice(Math.max(0,f.start-s-140),f.start-s+170)+'…':sentence,where:seg.where,page:seg.page||null,table:seg.table||null,kind:seg.kind,group,how:'direct',source,url});
+   }
+  }
+ }
+ // 계산값: 같은 문장의 세트×반복(직접 명시된 숫자 하나씩일 때만)
+ const calc=[];
+ for(const h of hits)if(h.code==='V'&&h.how==='direct'){
+  let sets=0,reps=0,m;
+  if((m=h.value.match(/^(\d+)\s*sets?\s*(?:of|×|x)\s*(\d+)\s*(?:repetitions?|reps?|times)$/i)))[sets,reps]=[+m[1],+m[2]];
+  else if((m=h.value.match(/^(\d+)\s*(?:repetitions?|reps?)\s*(?:over|in|for|×|x|of)\s*(\d+)\s*sets?$/i)))[sets,reps]=[+m[2],+m[1]];
+  else if((m=h.value.match(/^(\d+)\s*회씩\s*(\d+)\s*세트$/)))[sets,reps]=[+m[2],+m[1]];
+  else if((m=h.value.match(/^(\d+)\s*세트(?:씩)?\s*(?:×|x)?\s*(\d+)\s*회(?:\s*반복)?$/)))[sets,reps]=[+m[1],+m[2]];
+  if(sets&&reps){calc.push({...h,how:'calc',value:'회기당 '+(sets*reps)+'회 반복(운동 1종 기준)',formula:sets+'세트 × '+reps+'회 = '+(sets*reps)+'회'})}
+ }
+ const seen=new Set();
+ return [...hits,...calc].filter(h=>{const k=h.code+h.sub+h.how+h.value.toLowerCase()+h.group;if(seen.has(k))return false;seen.add(k);return true}).slice(0,40);
+}
+const FITT_CACHE_KEY='aidxFittCacheV2';
+function fittCacheGet(it){try{const c=JSON.parse(localStorage.getItem(FITT_CACHE_KEY)||'{}');return c[fittCacheId(it)]||null}catch(_){return null}}
+function fittCacheSet(it,val){try{const c=JSON.parse(localStorage.getItem(FITT_CACHE_KEY)||'{}');c[fittCacheId(it)]={...val,t:Date.now()};const keys=Object.keys(c).sort((a,b)=>c[b].t-c[a].t);keys.slice(40).forEach(k=>delete c[k]);const json=JSON.stringify(c);if(json.length<900000)localStorage.setItem(FITT_CACHE_KEY,json)}catch(_){}}
+function fittCacheId(it){return cleanPMCID(it.pmcid)||cleanDOI(it.doi)||String(it.pmid||'')||normTitle(it.title)}
+const fittJobs=new WeakMap();
+// 상태: pending(분석 중) · ok(원문 분석 완료) · restricted(원문 접근 제한) · pdffail(PDF 텍스트 추출 실패)
+async function fetchFullTextFITT(it,{force=false,pdfData=null,pdfName=''}={}){
+ if(!force&&!pdfData&&it.fittFT?.v===2&&it.fittFT.status!=='pending')return it.fittFT;
+ if(!force&&!pdfData){const cached=fittCacheGet(it);if(cached?.v===2){it.fittFT=cached;return cached}}
+ if(fittJobs.has(it)&&!pdfData)return fittJobs.get(it);
+ const job=(async()=>{
+  const tried=[];
+  it.fittFT={v:2,status:'pending',hits:[],tried,date:nowStr()};
+  fittRefresh(it);
+  try{
+   let got;
+   if(pdfData){got={kind:'pdf',pages:await fittPdfPages(pdfData),source:'직접 업로드한 PDF'+(pdfName?' ('+pdfName+')':''),url:''};tried.push(['PDF 직접 업로드','텍스트 추출 완료'])}
+   else got=await fittAcquire(it,tried);
+   if(!got){it.fittFT={v:2,status:'restricted',hits:[],tried,date:nowStr()}}
+   else{
+    const segs=got.kind==='xml'?fittSegmentsFromXML(got.doc):fittSegmentsFromPages(got.pages);
+    const hits=fittAnalyzeSegments(segs,got.source,got.url);
+    it.fittFT={v:2,status:'ok',source:got.source,url:got.url,segments:segs.length,hits,tried,date:nowStr()};
+   }
+  }catch(e){
+   it.fittFT={v:2,status:e.pdfText?'pdffail':'restricted',error:e.message||String(e),hits:[],tried:[...tried,[pdfData?'PDF 직접 업로드':'원문 분석',e.message||String(e)]],date:nowStr()};
+  }
+  if(!pdfData)fittCacheSet(it,it.fittFT);
+  persist();fittRefresh(it);
+  return it.fittFT;
+ })().finally(()=>fittJobs.delete(it));
+ fittJobs.set(it,job);
+ return job;
+}
+// 이전 버전 호출 호환
+const checkFullTextFITT=it=>fetchFullTextFITT(it);
+
+/* ---------- 집계·상태·표시 ---------- */
+function fittAbstractMarks(it){return fittMarks(fullAbstract(it),false).filter(f=>f.code!=='D')}
+function fittAbstractCodes(it){return new Set(fittAbstractMarks(it).map(f=>f.code))}
 function fittCodes(it){
  const codes=fittAbstractCodes(it);
- (it.fittBody?.codes||[]).forEach(code=>codes.add(code));
+ (it.fittFT?.hits||[]).forEach(h=>{if(h.code!=='D')codes.add(h.code)});
  return codes;
 }
-// PMC 공개 전문(PDF와 같은 본문, Europe PMC/PMC XML)의 Methods에서 FITT-VP 확인
-async function checkFullTextFITT(it){
- if(it.fittBody?.v===1)return it.fittBody;
- const notes=[];
- const open=await retrieveOpenXML(cleanPMCID(it.pmcid),notes).catch(()=>null);
- const body=open?.doc.querySelector('article > body');
- if(!body){it.fittBody={v:1,ok:false,codes:[],hits:[]};return it.fittBody}
- let parts=methodBodyParts(body);
- if(!parts.length)parts=Array.from(body.querySelectorAll('p')).map(p=>({text:p.textContent}));
- const text=parts.map(part=>String(part.text||'').replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
- const marks=fittMarks(text,true);
- const hits=[];
- for(const [code] of FITT_CODES){
-  const list=[...new Set(marks.filter(f=>f.code===code).map(f=>f.text))].slice(0,4);
-  list.forEach(text=>hits.push({code,text}));
- }
- it.fittBody={v:1,ok:true,source:open.source,codes:[...new Set(marks.map(f=>f.code))],hits};
- return it.fittBody;
+function fittCount(it){return fittCodes(it).size}
+function fittComplete(it){return fittCount(it)===FITT_CODES.length}
+function fittShownOK(it){return fittCount(it)>0}
+function fittSorted(items){
+ return items.map((it,i)=>({it,i,n:fittCount(it),ft:it.fittFT?.status==='ok'?1:0})).sort((a,b)=>b.n-a.n||b.ft-a.ft||a.i-b.i).map(x=>x.it);
+}
+function fittStatus(it,code){
+ const ft=it.fittFT,abs=fittAbstractCodes(it).has(code);
+ const ftHits=(ft?.hits||[]).filter(h=>h.code===code);
+ if(ftHits.some(h=>h.kind==='table'||h.kind==='appendix'))return ['tbl','표 또는 부록에서 확인됨'];
+ if(ftHits.length)return ['ok','원문에서 확인됨'];
+ if(abs)return ['abs','초록에서 확인됨'];
+ if(!ft)return ['need','초록에 미기재 — 원문 분석 필요'];
+ if(ft.status==='pending')return ['wait','원문 분석 진행 중'];
+ if(ft.status==='pdffail')return ['fail','PDF 텍스트 추출 실패'];
+ if(ft.status==='restricted')return ['fail','원문 접근 제한'];
+ return ['none','분석한 원문 내 명시되지 않음'];
 }
 function fittStats(last){
  const items=last.items||[];
  const shown=items.filter(it=>isSearchAbstractReady(it)&&fittShownOK(it));
  return {
-  checked:items.filter(it=>it.fittBody?.ok).length,
-  fail:items.filter(it=>it.fittBody&&!it.fittBody.ok).length,
-  none:items.filter(it=>it.fittBody?.ok&&!fittCount(it)).length,
+  checked:items.filter(it=>it.fittFT?.status==='ok').length,
+  fail:items.filter(it=>it.fittFT&&/restricted|pdffail/.test(it.fittFT.status)).length,
+  none:items.filter(it=>it.fittFT&&it.fittFT.status!=='pending'&&!fittCount(it)).length,
   shown:shown.length,full:shown.filter(fittComplete).length
  };
 }
-function fittBodyHTML(it){
- const b=it.fittBody;
- if(!b?.ok||!b.hits.length)return '';
- return `<details class="fitt-body"><summary>PMC 전문 Methods에서 찾은 FITT-VP 표현 보기</summary><p class="iv-note">출처 · ${H(b.source)} 공개 전문 · 자동 분류이므로 원문과 대조해 주세요.</p>${FITT_CODES.map(([code,label])=>{
-  const list=b.hits.filter(h=>h.code===code);
-  return `<div><span class="fitt-tag${list.length?'':' off'}">${code}</span> ${list.length?list.map(h=>H(h.text)).join(' · '):'<span class="iv-note">전문 Methods에 명시 없음</span>'}</div>`;
- }).join('')}</details>`;
-}
-function fittCount(it){return fittCodes(it).size}
-function fittShownOK(it){return hasPMC(it)&&!!it.fittBody?.ok&&fittCount(it)>0}
-function fittComplete(it){return fittCount(it)===FITT_CODES.length}
-function fittSorted(items){
- return items.map((it,i)=>({it,i,n:fittCount(it)})).sort((a,b)=>b.n-a.n||a.i-b.i).map(x=>x.it);
-}
 function fittBadgeHTML(it){
  const codes=fittCodes(it);
- return `<span class="fitt-line" title="초록 Methods에 명시된 FITT-VP 요소 · 회색은 초록에 없음"><span class="fitt-sum">FITT-VP ${codes.size}/${FITT_CODES.length}</span>${FITT_CODES.map(([code,label])=>`<span class="fitt-tag${codes.has(code)?'':' off'}" title="${label}${codes.has(code)?' 포함':' 없음'}">${code}</span>`).join('')}${it.fittBody?.ok?'<span class="fitt-sum" style="margin-left:4px">· 초록+전문</span>':''}</span>`;
+ const ft=it.fittFT;
+ const src=!ft?'초록만 확인':ft.status==='ok'?'초록+원문':ft.status==='pending'?'원문 분석 중…':ft.status==='pdffail'?'PDF 추출 실패':'원문 접근 제한';
+ return `<span class="fitt-line" data-fitt-badge="${H(fittCacheId(it))}" title="FITT-VP 요소별 확인 상태"><span class="fitt-sum">FITT-VP ${codes.size}/${FITT_CODES.length}</span>${FITT_CODES.map(([code,label])=>{const [k,msg]=fittStatus(it,code);return `<span class="fitt-tag${codes.has(code)?'':' off'}" title="${H(label+' · '+msg)}">${H(fittTagText(code))}</span>`}).join('')}<span class="fitt-sum" style="margin-left:4px">· ${H(src)}</span></span>`;
 }
+function fittPanelHTML(it,key){
+ const ft=it.fittFT;
+ const hits=ft?.hits||[];
+ const groups=[...new Set(hits.map(h=>h.group))];
+ const head=`<div class="fitt-status">${FITT_CODES.map(([code,label])=>{const [k,msg]=fittStatus(it,code);return `<span class="fitt-st ${k}"><b>${H(fittTagText(code))}</b> ${H(label)} · ${H(msg)}</span>`}).join('')}</div>`;
+ const tried=ft?.tried?.length?`<details><summary>원문 확보 시도 내역</summary><ul class="fitt-tried">${ft.tried.map(([r,m])=>`<li>${H(r)} — ${H(m)}</li>`).join('')}</ul></details>`:'';
+ const src=ft?.status==='ok'?`<p class="iv-note">원문 출처 · ${H(ft.source)}${ft.url?` · <a href="${H(ft.url)}" target="_blank" rel="noopener">원문 확인</a>`:''} · 분석 ${H(ft.date)}</p>`:ft?.status==='pending'?'<p class="iv-note">원문을 불러와 분석하는 중입니다…</p>':ft?`<p class="iv-note">${ft.status==='pdffail'?'PDF 텍스트 추출 실패':'원문 접근 제한'} · ${H(ft.error||'공개 원문을 찾지 못했거나 브라우저에서 불러올 수 없습니다.')} 원문에 정보가 없다는 뜻이 아닙니다. PDF를 직접 올려 분석할 수 있습니다.</p>`:'<p class="iv-note">아직 원문을 분석하지 않았습니다.</p>';
+ const email=ft&&ft.status!=='ok'&&!fittUnpaywallEmail()?`<label class="fitt-email">Unpaywall 조회용 이메일(선택) <input type="email" data-fitt-email placeholder="name@example.com"></label>`:'';
+ const k=H(key);
+ const buttons=`<div class="iv-row"><button type="button" class="iv-mini" data-act="fittReanalyze" data-key="${k}">원문 다시 분석</button><button type="button" class="iv-mini" data-act="fittPdf" data-key="${k}">PDF 직접 업로드</button><input type="file" accept="application/pdf,.pdf" data-fitt-pdf="${k}" hidden>${hits.length?`<button type="button" class="iv-mini" data-act="fittTranslate" data-key="${k}">근거 문장 한국어 번역</button>`:''}</div>`;
+ const list=groups.map(g=>`<div class="fitt-group"><div class="fitt-gname">${H(g)}</div>${[...FITT_CODES.map(c=>c[0]),'D'].map(code=>{
+   const hs=hits.filter(h=>h.group===g&&h.code===code);if(!hs.length)return '';
+   return hs.map(h=>`<div class="fitt-hit"><span class="fitt-tag${code==='D'?' period':''}">${H(fittTagText(h.code,h.sub))}</span> <b>${H(h.value)}</b> <span class="fitt-how ${h.how}">${h.how==='calc'?'계산값':'직접 명시'}</span>${h.formula?` <span class="iv-note">계산식 ${H(h.formula)}</span>`:''}<div class="fitt-ev">${h.how==='calc'?'근거: ':''}${fittHTML(h.sentence,true,true)}${h.ko?`<div class="fitt-ko">${fittHTML(h.ko,true,true)}</div>`:''}</div><div class="iv-note">위치 · ${H(h.where)}${h.table&&!h.where.startsWith(h.table)?' · '+H(h.table):''} · ${H(h.source)}${h.url?` · <a href="${H(h.url)}" target="_blank" rel="noopener">원문 확인</a>`:''}</div></div>`).join('');
+  }).join('')}</div>`).join('');
+ return `<details class="fitt-body"><summary>FITT-VP 원문 근거 보기${hits.length?' ('+hits.filter(h=>h.code!=='D').length+'건)':''}</summary>${head}${src}${buttons}${email}${list||(ft?.status==='ok'?'<p class="iv-note">분석한 원문 내 운동 처방(FITT-VP) 문장을 찾지 못했습니다.</p>':'')}<p class="iv-note">자동 추출 결과입니다. 중재군별로 나눠 표시하며, 서로 다른 군의 처방을 합치지 않았습니다. 반드시 원문과 대조해 주세요. FITT-VP가 자세하다고 근거 수준이 높은 것은 아닙니다.</p>${tried}</details>`;
+}
+// 이전 함수 이름 호환
+const fittBodyHTML=it=>fittPanelHTML(it,'r:'+it.rid);
+function fittRefresh(it){
+ const id=fittCacheId(it);
+ qq('[data-fitt-badge]').filter(x=>x.dataset.fittBadge===id).forEach(x=>x.outerHTML=fittBadgeHTML(it));
+ qq('[data-fitt-panel]').filter(x=>x.dataset.fittPanel===id).forEach(x=>{const open=x.querySelector('details.fitt-body')?.open;x.innerHTML=fittPanelHTML(it,x.dataset.key);if(open)x.querySelector('details.fitt-body').open=true});
+}
+function fittPanelHost(it,key){return `<div data-fitt-panel="${H(fittCacheId(it))}" data-key="${H(key)}">${fittPanelHTML(it,key)}</div>`}
+async function fittTranslateHits(it){
+ for(const h of it.fittFT?.hits||[]){
+  if(h.ko||h.how==='calc')continue;
+  for(const translate of [chromeTranslate,myMemory]){try{const r=await translate(h.sentence);if(isKo(r)){h.ko=r;break}}catch(_){}}
+  fittRefresh(it);
+ }
+ persist();
+}
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.matches?.('[data-fitt-email]')){try{localStorage.setItem('aidxUnpaywallEmail',t.value.trim())}catch(_){};toast('Unpaywall 이메일을 저장했습니다. [원문 다시 분석]을 눌러 주세요.');return}
+ if(!t.matches?.('[data-fitt-pdf]')||!t.files?.[0])return;
+ const it=findItem(t.dataset.fittPdf);if(!it)return;
+ const file=t.files[0];t.value='';
+ await fetchFullTextFITT(it,{pdfData:await file.arrayBuffer(),pdfName:file.name});
+});
 function abstractRows(it){
  const a=it.analysis;
  const raw=fullAbstract(it);
@@ -3250,6 +3553,9 @@ async function onClick(e){
  case 'search':b.disabled=true;await runSearch(b.dataset.kind);b.disabled=false;break;
  case 'absToggle':{const box=q('#abs-'+b.dataset.rid);const it=findItem('r:'+b.dataset.rid);if(box.classList.toggle('iv-hidden'))return;if(!box.firstElementChild)box.innerHTML=analysisHTML(it,'r:'+it.rid);break}
  case 'abstractLanguage':await showAbstractLanguage(b);break;
+ case 'fittReanalyze':{const it=findItem(b.dataset.key);if(it){b.disabled=true;await fetchFullTextFITT(it,{force:true});}break}
+ case 'fittPdf':{b.parentElement.querySelector('[data-fitt-pdf]')?.click();break}
+ case 'fittTranslate':{const it=findItem(b.dataset.key);if(it){b.disabled=true;b.textContent='번역 중…';await fittTranslateHits(it)}break}
  case 'analyzeRetry':{const it=findItem(b.dataset.key);if(!it)return;delete it.analysis;await loadAnalysis(it,b.dataset.key,b.closest('[data-analysis-key], #ivKciPreview')||b.closest('.iv-abs')||b.parentElement);scheduleMatching();break}
  case 'evAdd':{const it=findItem('r:'+b.dataset.rid);if(!it)return;openEvidenceLinkPopup(it);break; /* previous handler retained below */if(E.list.some(x=>sameDoc(x,it))){toast('이미 근거 목록에 있습니다.');return}const L=E.last;E.list.push(evFromItem(it,L.source+(L.fallback?' (예비 경로)':'')+' · '+KIND_LABEL[L.kind]));persist();b.textContent='근거 목록에 있음';b.disabled=true;q('#ivEvList').innerHTML=evListHTML();fill(q('#ivEvList'));q('#iv-t2 .card:last-child h2 .iv-badge').textContent=E.list.length+'편';scheduleMatching();toast('근거 목록에 추가했습니다. 논문 분석 후 치료계획과 자동 매칭합니다.');break}
  case 'linkExisting':{const it=E.list.find(x=>x.id===b.dataset.id);if(it)openEvidenceLinkPopup(it);break}
