@@ -1754,16 +1754,16 @@ async function runSearch(kind){
  const generated=kind==='scholar'?input===generatedScholar:kind==='consensus'&&input===generatedConsensus;
  const alternative=direct?input:generated?E.query:keywords;
  const tries=[];
- if(!direct)tries.push(['Semantic Scholar',()=>searchS2(input,40)]);
+ if(!direct)tries.push(['Semantic Scholar',()=>searchS2(input,100)]);
  tries.push(
-  ['PubMed',()=>searchPubMed('('+alternative+')'+PEDRO_FILTER+' AND hasabstract',40)],
-  ['Europe PMC',()=>searchEPMC('('+europePMCTerms(alternative)+')'+EPMC_TYPES+' AND HAS_ABSTRACT:Y',40)]
+  ['PubMed',()=>searchPubMed('('+alternative+')'+PEDRO_FILTER+' AND hasabstract',100)],
+  ['Europe PMC',()=>searchEPMC('('+europePMCTerms(alternative)+')'+EPMC_TYPES+' AND HAS_ABSTRACT:Y',100)]
  );
  if(kind==='scholar'){
   const crossrefQuery=generated&&selected.length>1
    ?'lumbar disc herniation radiculopathy '+selected.map(x=>x.en.split(/[/(]/)[0].trim()).join(' ')
    :keywords;
-  tries.push(['Crossref',()=>searchCrossref(crossrefQuery,35)]);
+  tries.push(['Crossref',()=>searchCrossref(crossrefQuery,100)]);
  }
  function progress(message){
   const host=q('#ivResults');
