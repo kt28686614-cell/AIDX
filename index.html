@@ -3447,7 +3447,7 @@ function doseEvidence(c,k){
  });return hits;
 }
 function paperDoseStatus(c,k){
- const d=c.dose?.[k];if(d?.paper)return d.autoPaper===d.paper?'자동 추출 — 정확하지 않을 수 있음. 연결 논문의 방법·용량 문장에서 단위와 수치 단서로 가져온 원문 발췌입니다. 중재군·대조군 및 현재 중재와의 일치를 확인하세요.':'직접 입력한 논문 용량';
+ const d=c.dose?.[k];if(d?.paper&&d.verifiedPaper&&d.autoPaper!==d.paper)return '발표 준비 때 원문·서지를 확인해 입력한 논문 용량(\'보고 없음\'은 원문에 해당 수치가 없다는 뜻). 근거 목록의 확인 상태를 함께 보세요.';if(d?.paper)return d.autoPaper===d.paper?'자동 추출 — 정확하지 않을 수 있음. 연결 논문의 방법·용량 문장에서 단위와 수치 단서로 가져온 원문 발췌입니다. 중재군·대조군 및 현재 중재와의 일치를 확인하세요.':'직접 입력한 논문 용량';
  if(!c.evidence?.length)return '근거 논문 미연결 — 논문을 선택하면 자동 분석합니다.';
  if(k==='volume')return c.category==='환자 교육'
   ? '논문에서 보고한 총 교육 횟수 또는 총 교육 시간을 확인해 적으세요.'
@@ -3457,6 +3457,8 @@ function paperDoseStatus(c,k){
  const es=c.evidence.map(id=>IV.evidence.list.find(e=>e.id===id)).filter(Boolean);
  if(es.some(e=>!e.analysis))return '연결 논문 분석 전 또는 분석 미완료';
  const notes=[...new Set(es.flatMap(e=>e.analysis?.notes||[]))];
+ const netFail=notes.some(n=>/HTTP\s*\d|응답을 읽지 못|교차 출처|네트워크/.test(n));
+ if(netFail)return '원문을 불러오지 못해 이 항목을 자동으로 채우지 못했습니다(논문에 없다는 뜻이 아님). ② 근거 목록에서 [원문 다시 분석] 또는 [PDF 직접 업로드]를 하거나, 원문을 보고 직접 입력하세요. 조회 내역: '+notes.join(' / ');
  return '가져온 방법·용량 문장에서 이 항목을 특정할 수 없습니다. 논문에 미보고되었다는 뜻은 아닙니다.'+(notes.length?' 조회 내역: '+notes.join(' / '):' 수치·단위가 없거나 자동 추출 규칙으로 식별되지 않았습니다.');
 }
 function applyPaperDoses(c){
@@ -3807,7 +3809,7 @@ const RENDER={t1:renderT1,t2:renderT2,t3:renderT3,t4:renderT4,t5:renderT5,t6:ren
 function onEdit(e){
  const el=e.target;if(!el.closest||!el.closest('#s7,#s8'))return;
  if(el.dataset.conf){const k=el.dataset.conf;const orig=srcAll()[k]||'';IV.confirm.edits[k]=el.value===orig?'':el.value;persist();scheduleMatching();const hd=el.closest('.iv-item')?.querySelector('h4>span');if(hd){const ed=!!IV.confirm.edits[k];const tag=hd.querySelector('.iv-badge.info');if(ed&&!tag)hd.insertAdjacentHTML('beforeend','<span class="iv-badge info">수정됨</span>');if(!ed&&tag)tag.remove()}return}
- if(el.dataset.iv){const p=el.dataset.iv;setP(IV,p,el.type==='checkbox'?el.checked:el.value);const dm=p.match(/^program\.cards\.(\d+)\.dose\.([^.]+)\.paper$/);if(dm){const d=IV.program.cards[+dm[1]].dose[dm[2]];d.manualPaper=true;delete d.autoPaper;}
+ if(el.dataset.iv){const p=el.dataset.iv;setP(IV,p,el.type==='checkbox'?el.checked:el.value);const dm=p.match(/^program\.cards\.(\d+)\.dose\.([^.]+)\.paper$/);if(dm){const d=IV.program.cards[+dm[1]].dose[dm[2]];d.manualPaper=true;delete d.autoPaper;delete d.verifiedPaper;}
   if(/^outcome\.rows\.[^.]+\.(stg|ltg)$/.test(p))setP(IV,p+'Manual',el.value!=='');
   if(/^outcome\.rows\.[^.]+\.(mid|end)$/.test(p))setP(IV,p+'Src',el.value!==''?'직접 입력':'');
   if(p==='evidence.recent'){autoQueries();persist();renderT2();return}
@@ -4038,7 +4040,7 @@ const DEMO_PAPERS=[
 const P=(paper,student)=>({paper,student,manualPaper:!!paper});
 const S_=student=>({paper:'',student});
 const DEMO_CARDS=[
- {key:'dp',name:'방향 선호 운동(반복 폄·엎드려 팔 펴기)',category:'운동치료',problems:[0,2,1],goals:['S1','S2','L1'],support:'구두 지시',papers:['long2004','sym','cpg'],
+ {key:'dp',paperNone:'미확인 — Long 2004는 PMCID가 없어 원문 미확인(빈도만 Cochrane 표로 확인), Albert 2012 원문 미확인, 지침은 수치 없음',name:'방향 선호 운동(반복 폄·엎드려 팔 펴기)',category:'운동치료',problems:[0,2,1],goals:['S1','S2','L1'],support:'구두 지시',papers:['long2004','sym','cpg'],
   purpose:'반복 폄으로 다리 증상을 허리 쪽으로 모아(중심화) 통증과 방사 증상을 줄인다.',
   reason:'검사에서 반복 폄 시 다리 증상이 허리 쪽으로 모이는 중심화 경향이 확인되었고 굽힘에서 악화함. 방향 선호와 일치하는 운동이 반대·무방향 운동보다 좋았다는 RCT(Long 2004)와 증상 반응 기반 운동 RCT(Albert & Manniche 2012)가 근거.',
   diff:'근거 연구는 수술 적응 수준의 중증 좌골신경통을 포함 — 이 환자는 진행성 결손이 없어 같은 원리를 더 낮은 부담으로 적용.',
@@ -4060,7 +4062,7 @@ const DEMO_CARDS=[
   stop:'운동 중 다리 증상이 말초화되거나 새 근력 저하가 나타나면 중단하고 재평가.',
   reeval:'매 회기 SLR 증상 시작 각도, 2·4·8주 SLR·슬럼프·L5 근력·감각.',
   dose:{freq:P('주 3회 × 4주(Shaheen 2025); 주 3회 × 2주(Alshami 2021)','치료실 주 2회 + 집에서 매일 1회'),intensity:P('견딜 수 있는 통증 범위(Alshami 2021)','익숙한 당김이 가볍게 느껴지는 범위, 저림 증가 없음'),time:S_('5분'),type:P('좌골신경 슬라이더(슬럼프 자세)','슬럼프 앉은 자세 슬라이더'),volume:P('회기당 5세트 10·15·20·25·30회(Shaheen 2025); 10회×2세트(Alshami 2021)','10회×2세트로 시작(대상·경과 차이로 Shaheen 처방보다 낮춤)'),technique:P('슬라이더(양 끝 번갈아 움직임)','슬라이더'),position:P('슬럼프 자세 > 바로 누운 자세(Shaheen 2025)','슬럼프 앉은 자세'),reps:P('세트별 10~30회 / 10회','10회'),sets:P('5세트 / 2세트','2세트'),period:P('4주 / 2주','8주(4주 후 재평가)')}},
- {key:'stab',name:'몸통 안정화·운동조절 운동',category:'운동치료',problems:[1,3],goals:['S3','L4'],support:'시범 후 감독',papers:['ye2015','cpg'],
+ {key:'stab',paperNone:'원문에 보고 없음(Ye 2015 Methods 확인) · 지침도 수치 없음',paperFix:{period:'12주(Ye 2015, Methods)'},name:'몸통 안정화·운동조절 운동',category:'운동치료',problems:[1,3],goals:['S3','L4'],support:'시범 후 감독',papers:['ye2015','cpg'],
   purpose:'허리 굽힘 부하를 줄이는 몸통 조절을 익히고 환자 목표인 코어 안정화 루틴을 만든다.',
   reason:'코어·둔근 운동조절 저하와 환자 목표(코어 안정화 습득). 디스크 탈출증 젊은 남성에서 단계별 안정화 운동이 1년 뒤 허리 통증·ODI에서 일반 운동보다 좋았던 연구(Ye 2015)와 체간 근육 활성화 운동을 권고하는 지침(George 2021).',
   diff:'Ye 2015는 20~29세 남성(이 환자 27세 남성과 비슷), 12주·주 3회·45분이며 첫 주 레이저 병행 — 세트·반복·유지 시간이 보고되지 않아 이 수치는 임상 판단으로 정함. 이 환자는 8주 계획이고 급성기(발병 2주)라 회기 시간을 10~15분으로 줄여 시작.',
@@ -4070,7 +4072,7 @@ const DEMO_CARDS=[
   progress:'자세 유지 정확도 5회 중 4회 이상이면 유지 시간·난이도 증가(버드독 → 플랭크 → 사이드 플랭크).',
   stop:'운동 중 다리 저림 증가·말초화.',reeval:'매 회기 수행 정확도, 2·4·8주 운동 수행 관찰·PSFS 3.',
   dose:{freq:P('주 3회 × 12주(Ye 2015, Methods)','주 3회(치료실 2 + 집 1) × 8주'),intensity:S_('자세 유지 가능한 강도, 운동자각도 4~5/10'),time:P('회기 45분, 10분 조깅 준비운동 포함(Ye 2015)','10~15분(급성기·다른 중재와 함께 시행)'),type:P('다열근·배가로근 등척성 → 컬업·골반 브릿지·사이드 브릿지·네발 팔다리 들기·플랭크 → 공·폼롤 동적 안정화 → 일상·업무 동작 통합(Ye 2015)','복부 드로잉인, 버드독, 옆으로 누운 브릿지 → 플랭크(논문 단계 중 앞 두 단계부터)'),volume:P('세트·반복·유지 시간 보고 없음(Ye 2015) — 미확인','운동별 10회×2세트'),reps:S_('10회'),sets:S_('2세트'),hold:S_('5~10초'),rest:S_('세트 간 30~60초'),period:S_('8주')}},
- {key:'str',name:'우측 하지 근력 강화(발등굽힘·엄지폄·엉덩관절 벌림)',category:'운동치료',problems:[3],goals:['S3','L3'],support:'구두 지시',papers:[],
+ {key:'str',paperNone:'연결 논문 없음 — 근거 한계(환자 처방은 임상 판단)',name:'우측 하지 근력 강화(발등굽힘·엄지폄·엉덩관절 벌림)',category:'운동치료',problems:[3],goals:['S3','L3'],support:'구두 지시',papers:[],
   purpose:'우측 L5 지배 근육의 근력 저하(MMT 4)를 회복한다.',
   reason:'앞정강근·긴엄지폄근·중간볼기근 MMT 4(L5). 진행 여부를 관찰하며 저부하 저항운동으로 회복을 돕는다.',
   diff:'근거 한계: ③ 중재 근거 검색(근력 강화 + 좌골신경통·신경뿌리병증)에서 L5 근력 저하 환자에게 이 운동을 처방한 직접 근거 논문을 찾지 못해 연결하지 않음. 일반적인 근력 강화 원칙과 환자 반응에 근거한 임상 판단(논문 근거 아님).',
@@ -4080,7 +4082,7 @@ const DEMO_CARDS=[
   progress:'12회×2세트를 쉽게 하면 밴드 단계 상향 또는 3세트.',stop:'근력 저하 진행, 운동 후 다리 저림 증가.',
   reeval:'2·4·8주 MMT(같은 자세·저항 방향).',
   dose:{freq:S_('주 3회'),intensity:S_('노란색 탄력밴드, 10~12회 가능 저항'),time:S_('10분'),type:S_('탄력밴드 발등굽힘·엄지폄, 옆으로 누운 엉덩관절 벌림'),volume:S_('운동별 10회×2세트'),reps:S_('10회'),sets:S_('2세트'),hold:S_('끝 범위 2초'),rest:S_('세트 간 1분'),period:S_('8주')}},
- {key:'func',name:'힙힌지·일상동작 과제 훈련(세수·양말 신기·물건 들기)',category:'기능·과제 훈련',problems:[6,1],goals:['S4','L1','L4'],support:'시범 후 감독',papers:['cpg'],
+ {key:'func',paperNone:'직접 근거 논문 없음 — 지침(George 2021)은 처방 수치를 제시하지 않음',name:'힙힌지·일상동작 과제 훈련(세수·양말 신기·물건 들기)',category:'기능·과제 훈련',problems:[6,1],goals:['S4','L1','L4'],support:'시범 후 감독',papers:['cpg'],
   purpose:'허리 굽힘 대신 엉덩관절을 접는 동작으로 일상 동작 시 통증을 줄이고, 단계적으로 들기·웨이트 트레이닝에 복귀한다.',
   reason:'세수·양말 신기 시 NRS 8, 굽힘에서 악화, 환자의 웨이트 트레이닝 복귀 목표.',
   diff:'근거 한계: 이 과제 훈련만 다룬 직접 근거 논문을 찾지 못함(Ye 2015의 마지막 단계가 일상·업무 동작 통합이지만 별도 처방 수치 없음). 과제 특이적 훈련 원칙에 따라 개별 처방(임상 판단).',
@@ -4090,7 +4092,7 @@ const DEMO_CARDS=[
   progress:'과제를 NRS 3 이하·보상 없이 3회 연속 성공하면 다음 과제로(세수 → 양말 → 바닥 들기 → 케틀벨 8kg → 12kg).',
   stop:'과제 중 다리 증상 말초화.',reeval:'매 회기 과제 성공 여부, 4·8주 PSFS 1·3.',
   dose:{freq:S_('치료실 주 2회 + 매일 아침 실제 동작'),intensity:S_('과제 난이도 단계(위 진행 기준)'),time:S_('10분'),type:S_('힙힌지, 세수·양말 신기 과제, 들기'),volume:S_('과제별 5회×2세트'),task:S_('세수·양말 신기·바닥 물건 들기'),trials:S_('과제별 5회×2세트'),level:S_('막대기 보조 → 보조 없이 → 부하 추가'),period:S_('8주')}},
- {key:'edu',name:'환자 교육(질환·통증·위험신호·자기관리)',category:'환자 교육',problems:[0,8,7],goals:['S1','L4'],support:'독립 수행',papers:['fernandez2015','cpg'],
+ {key:'edu',paperNone:'단일 처방 수치 없음 — 지침(George 2021)·Fernandez 2015(메타분석) 모두 교육 용량 미제시',name:'환자 교육(질환·통증·위험신호·자기관리)',category:'환자 교육',problems:[0,8,7],goals:['S1','L4'],support:'독립 수행',papers:['fernandez2015','cpg'],
   purpose:'질환과 회복 과정을 이해하고 불안을 줄이며, 증상 악화·위험신호에 스스로 대처하게 한다.',
   reason:'젊고 동기가 높지만 재발성 요통 병력과 주말 고중량 운동 패턴이 있어 자기관리 교육이 필요. 지침(George 2021)은 교육을 운동과 함께 권고하고, 좌골신경통에서 활동 유지 조언만 할 때보다 운동을 함께 할 때 단기 다리 통증이 조금 더 줄었음(Fernandez 2015) → 교육은 운동과 함께 제공.',
   diff:'지침의 교육 권고는 다양한 요통 대상 — 이 환자는 신경뿌리병증이라 위험신호 교육을 강화.',
@@ -4169,6 +4171,9 @@ function demoApplyBase(){
 const demoKeyId={};
 function demoCardFrom(d){
  const c=newCard({name:d.name,category:d.category,problems:d.problems.map(String),goals:d.goals,support:d.support,purpose:d.purpose,reason:d.reason,diff:d.diff,position:d.position,method:d.method,equip:d.equip,caution:d.caution,progress:d.progress,stop:d.stop,reeval:d.reeval,dose:JSON.parse(JSON.stringify(d.dose)),educationDrafted:true});
+ for(const [k] of DOSE[d.category]||[]){const x=c.dose[k]||(c.dose[k]={paper:'',student:''});
+  if(!x.paper&&(d.paperFix?.[k]||d.paperNone)){x.paper=d.paperFix?.[k]||d.paperNone;x.manualPaper=true}
+  if(x.paper)x.verifiedPaper=true}
  c.demoKey=d.key;demoKeyId[d.key]=c.id;return c;
 }
 function demoEnsureProgram(){
