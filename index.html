@@ -569,6 +569,248 @@ a.iv-mini.sc-pdf{background:#EEF4FA;color:var(--hx-blue);border-color:var(--hx-b
 .iv-modal{border-radius:10px;box-shadow:0 12px 36px rgba(15,30,50,.22)}
 .iv-modal-targets{border-color:var(--line)}
 </style>
+<style id="aidx-v2-style">
+/* ===== AIDX 확장 모듈(기존 디자인 변수 사용) ===== */
+.v2-summary{position:relative;z-index:12;background:linear-gradient(180deg,#fff,#F7FAFD);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(23,59,99,.04)}
+.v2-sum-in{max-width:1100px;margin:auto;padding:10px 16px;display:grid;grid-template-columns:minmax(170px,1.05fr) minmax(330px,2.4fr) auto;gap:10px 16px;align-items:center}
+.v2-sum-who{font-weight:800;color:var(--hx-navy,#173B63);font-size:15px}.v2-sum-who small{font-weight:600;color:var(--mut);margin-left:4px}
+.v2-sum-dx{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.v2-sum-total{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:11px;color:var(--mut)}
+.v2-sum-total i{flex:1;height:6px;border-radius:9px;background:#E6EDF5;overflow:hidden;min-width:60px}.v2-sum-total i b{display:block;height:100%;background:linear-gradient(90deg,var(--hx-blue,#2468A2),var(--hx-teal,#008C95));border-radius:9px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.v2-sum-total em{font-style:normal;font-weight:700;color:var(--hx-navy,#173B63);white-space:nowrap}
+.v2-sum-steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.v2-step{border:1px solid transparent;background:none;border-radius:10px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;color:var(--ink);transition:background .2s,transform .15s}
+.v2-step:hover{background:var(--accbg);transform:translateY(-1px)}
+.v2-ring{--p:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--hx-teal,#008C95) calc(var(--p)*1%),#E3E9F0 0);transition:background .6s}
+.v2-ring>span{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--hx-navy,#173B63)}
+.v2-step.done .v2-ring>span{background:var(--hx-teal,#008C95);color:#fff}
+.v2-step.none .v2-ring>span{color:#9AA8B8}
+.v2-step-l{font-size:11px;font-weight:700;white-space:nowrap}.v2-step-v{font-size:10px;color:var(--mut)}
+.v2-sum-kpi{grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px}
+.v2-kpi{display:inline-flex;align-items:baseline;gap:5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12px}
+.v2-kpi small{color:var(--mut);font-size:11px}.v2-kpi b{color:var(--hx-navy,#173B63)}.v2-kpi em{font-style:normal;font-size:10.5px;color:var(--hx-teal,#008C95);font-weight:700}
+.v2-kpi.bad{border-color:#E9A99C;background:#FFF4F1}.v2-kpi.bad b{color:#A93427}.v2-kpi.mid{border-color:#F1D7A6;background:#FFF9EC}.v2-kpi.mid b{color:#8A5A00}.v2-kpi.ok b{color:var(--hx-teal,#008C95)}
+.v2-sum-act{grid-row:1/3;grid-column:3;display:flex;flex-direction:column;gap:6px}
+.v2-sum-act .btn{transition:transform .15s,box-shadow .2s}.v2-sum-act .btn:active{transform:scale(.97)}
+.v2-pt-btn{background:var(--hx-navy,#173B63)!important;color:#fff!important;border-color:var(--hx-navy,#173B63)!important}
+@media(max-width:900px){.v2-sum-in{grid-template-columns:1fr}.v2-sum-steps{grid-template-columns:repeat(4,minmax(0,1fr))}.v2-sum-kpi{grid-column:auto}.v2-sum-act{grid-row:auto;grid-column:auto;flex-direction:row}}
+nav button[data-s]{position:relative}
+nav button[data-s]::after{content:'';position:absolute;left:12%;right:12%;bottom:3px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--hx-teal,#008C95) var(--v2p,0%),rgba(23,59,99,.08) var(--v2p,0%));transition:background .6s;pointer-events:none}
+nav button[data-s].v2-done::before{content:'✓';position:absolute;top:1px;right:4px;font-size:10px;color:var(--hx-teal,#008C95);font-weight:900}
+@keyframes v2in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes v2pop{0%{opacity:0;transform:scale(.96) translateY(6px)}100%{opacity:1;transform:none}}
+main>section.v2-enter{animation:v2in .38s cubic-bezier(.2,.8,.2,1)}
+body.v2-ready .btn{transition:transform .12s,box-shadow .2s,background .2s}body.v2-ready .btn:active{transform:scale(.97)}
+body.v2-ready .card{transition:box-shadow .25s}
+/* 환자용 보기 */
+.v2-patient-view{display:none}
+body.v2-patient .v2-patient-view{display:block}
+body.v2-patient main,body.v2-patient nav,body.v2-patient .bar,body.v2-patient #demoPanel,body.v2-patient header,body.v2-patient .v2-sum-kpi,body.v2-patient .v2-sum-steps,body.v2-patient .v2-sum-act .btn:not(.v2-pt-btn){display:none!important}
+body.v2-patient .v2-sum-in{grid-template-columns:1fr auto}
+.v2-pt{max-width:1000px;margin:18px auto 50px;padding:0 16px}
+.v2-pt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.v2-pt-head h2{font-size:28px;margin:0;color:var(--hx-navy,#173B63)}.v2-pt-head p{margin:4px 0 0;color:var(--mut);font-size:16px}
+.v2-pt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.v2-pt-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;font-size:17px;line-height:1.6}
+.v2-pt-card h3{margin:0 0 10px;font-size:19px;color:var(--hx-navy,#173B63)}.v2-pt-card h3 small{font-size:13px;color:var(--mut);font-weight:500}
+.v2-pt-card.warn{background:#FFF6F3;border-color:#F0C4B8}.v2-pt-card.warn h3{color:#A93427}
+.v2-pop{animation:v2pop .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+.v2-face{font-size:64px;line-height:1;text-align:center}
+.v2-painbar{height:16px;border-radius:12px;background:linear-gradient(90deg,#3DBE8B,#F4C542,#F08A4B,#D64545);position:relative;margin:10px 0;overflow:hidden}
+.v2-painbar i{position:absolute;right:0;top:0;bottom:0;background:#EEF2F6;left:auto;width:calc(100% - var(--w,0%))}
+.v2-painbar i{left:0;right:auto;background:transparent;border-right:4px solid #1E293B;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.v2-big{font-size:40px;font-weight:800;text-align:center;margin:0;color:var(--hx-navy,#173B63)}.v2-big small{font-size:18px;color:var(--mut)}
+.v2-cmp{margin:9px 0}.v2-cmp>span{font-weight:700;font-size:15px}
+.v2-cmp-bars{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.v2-cmp-bars i{display:block;height:22px;border-radius:8px;background:#CBD5E1;position:relative;min-width:56px;animation:v2grow 1s cubic-bezier(.2,.8,.2,1) both}
+.v2-cmp-bars i.b{background:linear-gradient(90deg,var(--hx-teal,#008C95),#3DBE8B);animation-delay:.25s}
+.v2-cmp-bars i.none{background:#F1F5F9;width:100%!important}
+.v2-cmp-bars em{position:absolute;left:8px;top:1px;font-style:normal;font-size:12.5px;color:#fff;font-weight:700;white-space:nowrap}.v2-cmp-bars i.a em,.v2-cmp-bars i.none em{color:#334155}
+@keyframes v2grow{from{transform:scaleX(.05);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+.v2-up{display:inline-block;margin-top:3px;font-size:13px;color:#047857;background:#E7F8EF;border-radius:999px;padding:1px 9px}
+.v2-cheer{margin:10px 0 0;font-weight:800;color:#047857}
+.v2-goal{list-style:none;padding:0;margin:0}.v2-goal li{padding:6px 0;border-bottom:1px dashed var(--line)}.v2-goal li:last-child{border:0}.v2-goal small{color:var(--mut)}
+@media(max-width:760px){.v2-pt-grid{grid-template-columns:1fr}}
+/* 위험신호 */
+.v2-rf h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v2-rf-list{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.v2-rf-item{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:background .2s,border-color .2s}
+.v2-rf-item.yes.lv-urgent{background:#FFF0EC;border-color:#E9A99C}.v2-rf-item.yes.lv-refer{background:#FFF8EB;border-color:#F1D7A6}.v2-rf-item.yes.lv-modify{background:#EEF5FC;border-color:#C9DAEC}
+.v2-rf-item.auto{box-shadow:inset 3px 0 0 #E7A600}
+.v2-rf-lv{font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;text-align:center}
+.lv-urgent .v2-rf-lv{background:#FCE3DD;color:#A93427}.lv-refer .v2-rf-lv{background:#FFF0CF;color:#8A5A00}.lv-modify .v2-rf-lv{background:#E3EEF9;color:#1F4E80}
+.v2-rf-t{font-size:13.5px}
+.v2-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.v2-seg label{position:relative;cursor:pointer}.v2-seg input{position:absolute;opacity:0;pointer-events:none}
+.v2-seg span{display:block;padding:5px 11px;font-size:12.5px;border-left:1px solid var(--line);background:#fff;transition:background .15s,color .15s}.v2-seg label:first-child span{border-left:0}
+.v2-seg input:checked+span{background:var(--hx-navy,#173B63);color:#fff}.v2-seg input:focus-visible+span{outline:2px solid var(--hx-blue,#2468A2)}
+.v2-seg.big span{padding:9px 18px;font-size:14px}
+.v2-rf-alert{border-radius:12px;padding:11px 14px;margin:8px 0;font-size:13.5px;animation:v2in .3s}
+.v2-rf-alert.bad{background:#FFF0EC;border:1px solid #E9A99C;color:#7E2418}.v2-rf-alert.mid{background:#FFF8EB;border:1px solid #F1D7A6;color:#6B4600}.v2-rf-alert.info{background:#EEF5FC;border:1px solid #C9DAEC;color:#173B63}
+.v2-rf-legend{margin-top:6px;font-size:12.5px}.v2-rf-legend summary{cursor:pointer;color:var(--hx-blue,#2468A2);font-weight:700}.v2-rf-legend p{margin:5px 0}
+@media(max-width:700px){.v2-rf-item{grid-template-columns:1fr}}
+/* 판정 */
+.v2-judge-sum{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.v2-jchip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;border:1px solid var(--line);background:#fff}.v2-jchip b{font-size:15px}
+.v2-jchip.good{background:#E8F6F7;border-color:#A9DCE0;color:#00676E}.v2-jchip.mid{background:#EEF5FC;border-color:#C9DAEC;color:#1F4E80}.v2-jchip.flat{background:#F4F6F8;color:#475569}.v2-jchip.bad{background:#FFF0EC;border-color:#E9A99C;color:#A93427}.v2-jchip.na{background:#fff;color:#94A3B8}
+.v2-grade{display:inline-block;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;margin:1px 0}
+.v2-grade.good{background:#E8F6F7;color:#00676E}.v2-grade.mid{background:#EEF5FC;color:#1F4E80}.v2-grade.flat{background:#F1F5F9;color:#475569}.v2-grade.bad{background:#FFF0EC;color:#A93427}.v2-grade.na{background:#F8FAFC;color:#94A3B8}.v2-grade.sm{font-size:11px;padding:2px 6px}
+.v2-judge-t td{font-size:12.5px}
+/* 리포트 그래프 */
+.v2-rep-ctrl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:end}.v2-rep-ctrl .v2-wide{grid-column:span 3}
+.v2-rep-edit{margin:8px 0}.v2-rep-edit summary{cursor:pointer;font-weight:700;color:var(--hx-blue,#2468A2)}
+.v2-rep-inds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:8px}.v2-rep-inds>div{display:flex;gap:6px;align-items:center}.v2-rep-inds input:not([type=checkbox]){flex:1;min-width:0}
+.v2-rep-out{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+.v2-rep-title{margin:2px 0 8px;color:var(--hx-navy,#173B63)}
+.v2-rep-two{display:grid;grid-template-columns:1fr;gap:14px;margin-top:10px}.v2-rep-two h4{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+.v2-rep-two select{font-size:12px;padding:3px 6px;width:auto}
+.v2-multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.v2-multi figure,.v2-rep-two figure{margin:0}.v2-multi figcaption,.v2-rep-two figcaption{font-size:12.5px;font-weight:700;color:var(--hx-navy,#173B63)}.v2-multi figcaption small{color:var(--mut);font-weight:500}
+@media(max-width:800px){.v2-rep-ctrl,.v2-rep-inds{grid-template-columns:1fr}.v2-rep-ctrl .v2-wide{grid-column:auto}.v2-rep-two{grid-template-columns:1fr}}
+/*chart*/
+.v2-chart{width:100%;height:auto;display:block;font-family:'Pretendard Variable',system-ui,'Noto Sans KR',sans-serif}
+.v2c-ax{font-size:11px;fill:#64748B}.v2c-ax.sm{font-size:9px;fill:#94A3B8}.v2c-lg{font-size:12px;fill:#334155}.v2c-val{font-size:10.5px;fill:#1E293B;font-weight:700}.v2c-val.sm{font-size:9.5px}
+.v2c-grid{stroke:#E8EDF3;stroke-width:1}.v2c-tick,.v2c-base{stroke:#94A3B8;stroke-width:1}.v2c-web{fill:none;stroke:#E2E8F0}
+.v2c-bar{transform-box:fill-box;transform-origin:bottom;animation:v2barup .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.v2c-hbar{transform-box:fill-box;transform-origin:left;animation:v2barright .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.v2c-line{stroke-dasharray:2000;stroke-dashoffset:2000;animation:v2draw 1.2s ease forwards}.v2c-line[stroke-dasharray="6 5"]{stroke-dashoffset:0;animation:none}
+.v2c-area{animation:v2fade .8s ease both}
+@keyframes v2barup{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes v2barright{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes v2draw{to{stroke-dashoffset:0}}@keyframes v2fade{from{opacity:0}to{opacity:1}}
+/*endchart*/
+/* 마무리 설문 */
+.v2-sv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.v2-sv-q{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}.v2-sv-q.col{flex-direction:column;align-items:flex-start}
+.v2-stars{display:inline-flex;flex-direction:row-reverse;gap:2px}.v2-stars label{cursor:pointer}.v2-stars input{position:absolute;opacity:0;pointer-events:none}
+.v2-stars span{font-size:28px;color:#D5DCE5;transition:color .15s,transform .15s;display:inline-block}
+.v2-stars label:hover span,.v2-stars label:hover~label span,.v2-stars input:checked+span,.v2-stars label:has(input:checked)~label span{color:#F5B301}
+.v2-stars label:hover span{transform:scale(1.15)}
+.v2-groc{display:flex;flex-wrap:wrap;gap:5px}.v2-groc label{cursor:pointer}.v2-groc input{position:absolute;opacity:0;pointer-events:none}
+.v2-groc span{display:block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;background:#fff;transition:all .15s}
+.v2-groc .g0 span,.v2-groc .g1 span,.v2-groc .g2 span{border-color:#A9DCE0}.v2-groc .g4 span,.v2-groc .g5 span,.v2-groc .g6 span{border-color:#F0C4B8}
+.v2-groc input:checked+span{background:var(--hx-navy,#173B63);color:#fff;border-color:var(--hx-navy,#173B63);transform:scale(1.04)}
+.v2-thanks{animation:v2pop .5s}
+@media(max-width:700px){.v2-sv-grid{grid-template-columns:1fr}}
+/* 모달 공통 */
+.v2-modal-back{position:fixed;inset:0;background:rgba(15,30,45,.55);z-index:10000;display:grid;place-items:center;padding:16px;animation:v2fade .2s}
+.v2-modal{position:relative;width:min(780px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.25);animation:v2pop .3s cubic-bezier(.2,.8,.2,1)}
+.v2-modal h2{margin:0 0 10px;color:var(--hx-navy,#173B63)}
+.v2-close{position:absolute;top:10px;right:12px;border:0;background:#F1F5F9;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px;z-index:2}
+.v2-q-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.v2-q-tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.v2-q-tabs button.on{background:var(--hx-navy,#173B63);color:#fff;border-color:var(--hx-navy,#173B63)}
+.v2-q-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.v2-q-row.col{flex-direction:column;align-items:stretch}.v2-q-row>span small{display:block;color:var(--mut);font-size:11.5px;font-weight:400;margin-top:2px}
+.v2-nrs{display:flex;flex-wrap:wrap;gap:3px}.v2-nrs label{cursor:pointer}.v2-nrs input{position:absolute;opacity:0;pointer-events:none}
+.v2-nrs span{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:13px;background:#fff;transition:all .12s}
+.v2-nrs input:checked+span{background:var(--hx-blue,#2468A2);color:#fff;border-color:var(--hx-blue,#2468A2);transform:scale(1.08)}
+.v2-q-act{width:100%;margin-bottom:5px}
+.v2-q-total{text-align:right;font-size:14px}.v2-q-foot{display:flex;gap:10px;align-items:end;justify-content:space-between;margin-top:12px;flex-wrap:wrap}.v2-q-foot .iv-f{flex:1;min-width:220px}
+.v2-q-hist{margin-top:10px;font-size:12.5px}.v2-q-hist ul{margin:6px 0;padding-left:18px}
+/* 근거현황판 */
+.v2-board-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.v2-bk{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}.v2-bk small{display:block;color:var(--mut);font-size:11.5px}.v2-bk b{font-size:24px;color:var(--hx-navy,#173B63)}.v2-bk b em{font-style:normal;font-size:12px;color:var(--mut);margin-left:2px}
+.v2-bk.good{background:#F2FAFA;border-color:#A9DCE0}.v2-bk.good b{color:#00676E}.v2-bk.mid b{color:#8A5A00}.v2-bk.none b{color:#94A3B8}.v2-bk>span{font-size:11px;color:#00676E;font-weight:700}
+.v2-meter{height:6px;background:#E3E9F0;border-radius:6px;overflow:hidden;margin-top:4px}.v2-meter i{display:block;height:100%;background:var(--hx-teal,#008C95);animation:v2grow 1s both}
+.v2-board-dist{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}.v2-board-dist h4{margin:0 0 4px;font-size:12.5px;color:var(--mut)}
+.v2-stack{display:flex;height:26px;border-radius:8px;overflow:hidden;background:#F1F5F9}
+.v2-stack i{display:flex;align-items:center;justify-content:center;min-width:0;font-style:normal;font-size:11px;color:#fff;font-weight:700;animation:v2grow .9s both;overflow:hidden;white-space:nowrap}
+.v2-stack .c0{background:#173B63}.v2-stack .c1{background:#2468A2}.v2-stack .c2{background:#008C95}.v2-stack .c3{background:#6C8EBF}.v2-stack .c4{background:#94A3B8}.v2-stack .c5{background:#B08BD0}
+.v2-board-t tr.good td:first-child{box-shadow:inset 3px 0 0 #008C95}.v2-board-t tr.bad{opacity:.6}
+.v2-rv{display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;margin:0 3px;vertical-align:middle;border:1px solid var(--line);background:#fff;color:#64748B}
+.v2-rv.good{background:#E8F6F7;border-color:#A9DCE0;color:#00676E}.v2-rv.mid{background:#FFF8EB;border-color:#F1D7A6;color:#8A5A00}.v2-rv.warn{background:#FFF8EB;color:#8A5A00}.v2-rv.bad{background:#FFF0EC;border-color:#E9A99C;color:#A93427}
+.v2-rvm-paper{background:var(--soft);border-radius:12px;padding:11px 13px;margin:4px 0 10px;overflow-wrap:anywhere}.v2-rvm-paper>b{display:block;margin:6px 0 2px}
+.v2-rvm-count{font-size:13px;background:var(--accbg);color:var(--hx-navy,#173B63);border-radius:999px;padding:2px 9px;margin-left:4px}
+.v2-rvm-checks{display:flex;flex-direction:column;gap:5px}.v2-rvm-checks label{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;font-size:13.5px;transition:background .15s,border-color .15s}
+.v2-rvm-checks label.on{background:#F2FAFA;border-color:#A9DCE0}.v2-rvm-checks input{margin-top:3px;accent-color:#008C95;width:16px;height:16px;flex:0 0 16px}
+.v2-rvm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.v2-rvm-log{font-size:12px;margin:4px 0;padding-left:18px}
+@media(max-width:800px){.v2-board-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}.v2-board-dist,.v2-rvm-grid{grid-template-columns:1fr}}
+/* 검색창·출처 배지 */
+.v2-search{margin:6px 0 10px}
+.v2-unified{display:flex;gap:10px;align-items:end;background:linear-gradient(135deg,#EDF3F9,#E8F6F7);border:1px solid var(--hx-blueline,#C9DAEC);border-radius:14px;padding:12px;margin-bottom:10px}.v2-unified .iv-f{flex:1;margin:0}.v2-unified .btn{flex:0 0 auto}
+.v2-dbgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.v2-db{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,box-shadow .2s}.v2-db:focus-within{border-color:var(--hx-blue,#2468A2);box-shadow:0 0 0 3px rgba(36,104,162,.1)}
+.v2-db-h{display:flex;align-items:center;gap:6px;font-size:13px}.v2-db textarea{min-height:76px;font-size:12px}.v2-db .btn{width:100%}.v2-db .iv-note{margin:0;font-size:11px}
+@media(max-width:900px){.v2-dbgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.v2-unified{flex-direction:column;align-items:stretch}}
+@media(max-width:560px){.v2-dbgrid{grid-template-columns:1fr}}
+.v2-srcs{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center;margin:0 4px 4px 0;vertical-align:middle}
+.v2-src{display:inline-block;white-space:nowrap;border-radius:6px;padding:2px 7px;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#fff;vertical-align:middle;margin-right:3px}
+.v2-src.pubmed{background:#2468A2}.v2-src.consensus{background:#6B4FBB}.v2-src.pedro{background:#0F7B5F}.v2-src.scholar{background:#C2410C}.v2-src.verified{background:#008C95}.v2-src.kci{background:#64748B}
+.v2-via{font-size:10.5px;color:var(--mut);margin-left:2px}
+.v2-dedup{color:#00676E;font-weight:700}
+/* FITT-VP 반영 논문 선택 */
+.v2-fittsel{margin:12px 0 2px;padding:10px 12px;border:1px dashed var(--hx-blueline,#C9DAEC);border-radius:12px;background:#F7FAFD}
+.v2-fittsel-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.v2-fittsel-row b{font-size:13px;color:var(--hx-navy,#173B63);margin-right:4px}
+.v2-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;transition:all .15s}
+.v2-chip:hover{border-color:var(--hx-blue,#2468A2)}.v2-chip.on{background:var(--hx-navy,#173B63);color:#fff;border-color:var(--hx-navy,#173B63)}
+.v2-fittsel .iv-note{margin:6px 0 0}
+/* 가정운동 웹앱 */
+.v2-home-grid{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:18px;align-items:start}
+.v2-qrbox{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}.v2-qr{width:100%;max-width:240px;display:block;margin:0 auto 8px;image-rendering:pixelated}
+.v2-qr-opts .iv-f{margin:6px 0}
+.v2-phone{width:min(360px,100%);margin:0 auto;border-radius:36px;background:#0F172A;padding:12px;box-shadow:0 18px 40px rgba(15,23,42,.25);position:relative}
+.v2-phone-notch{width:110px;height:20px;background:#0F172A;border-radius:0 0 14px 14px;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:2}
+.v2-phone-screen{background:#F8FAFC;border-radius:26px;height:640px;overflow:auto;scrollbar-width:thin}
+.v2-phone-float{width:min(390px,94vw)}.v2-phone-float .v2-phone-screen{height:min(760px,86vh)}
+@media(max-width:820px){.v2-home-grid{grid-template-columns:1fr}}
+.v2-app{font:15px/1.6 'Pretendard Variable',system-ui,'Noto Sans KR',sans-serif;color:#1E293B;padding:28px 14px 22px;max-width:520px;margin:0 auto}
+.v2-app-h{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#173B63,#2468A2 60%,#008C95);color:#fff;border-radius:20px;padding:16px 16px;margin-bottom:12px}
+.v2-app-h h1{font-size:19px;margin:0;line-height:1.35;color:#fff!important}.v2-app-kicker{margin:0;font-size:12px;opacity:.85;font-weight:700}.v2-app-week{margin:4px 0 0;font-size:12px;opacity:.85}
+.v2-app-ring{--p:0;width:68px;height:68px;border-radius:50%;flex:0 0 68px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,#173B63 78%,transparent 80% 100%),conic-gradient(#7FE3C9 calc(var(--p)*1%),rgba(255,255,255,.25) 0);transition:background .6s}
+.v2-app-ring b{font-size:17px;line-height:1}.v2-app-ring small{font-size:10px;opacity:.85}
+.v2-app-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 -14px 12px;padding:8px 14px;position:sticky;top:0;z-index:5;background:rgba(248,250,252,.96);backdrop-filter:blur(6px)}
+.v2-app-days button{position:relative;border:1px solid #DCE3EB;background:#fff;border-radius:14px;padding:10px 0;font:inherit;font-weight:800;font-size:16px;color:#334155;cursor:pointer;transition:all .15s}
+.v2-app-days button.today{border-color:#2468A2}.v2-app-days button.on{background:#173B63;color:#fff;border-color:#173B63;transform:translateY(-2px);box-shadow:0 6px 14px rgba(23,59,99,.25)}
+.v2-app-days button.full{background:#E7F8EF;border-color:#7FD1A8;color:#047857}.v2-app-days button.on.full{background:#047857;color:#fff}
+.v2-app-days i{position:absolute;top:-6px;right:-4px;font-style:normal;background:#10B981;color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:grid;place-items:center}
+.v2-app-cheer{background:#E7F8EF;border:1px solid #A7E3C4;color:#065F46;border-radius:14px;padding:10px 12px;font-weight:800;margin-bottom:10px;animation:v2pop .5s}
+.v2-ex{background:#fff;border:1px solid #E2E8F0;border-radius:20px;overflow:hidden;margin-bottom:12px;box-shadow:0 2px 10px rgba(15,23,42,.04);animation:v2pop .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s);transition:border-color .2s}
+.v2-ex.done{border-color:#7FD1A8}
+.v2-ex-fig{background:linear-gradient(180deg,#EDF3F9,#F8FAFC);padding:6px 10px 0}
+.v2-fig{width:100%;height:auto;max-height:170px;display:block}
+.v2-body{fill:none;stroke:#173B63;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.v2-head{fill:#173B63}
+.v2-prop{fill:#C9D6E5}.v2-prop-l{stroke:#C9D6E5;stroke-width:4;stroke-linecap:round;fill:none}
+.v2-ex-body{padding:12px 14px 14px}.v2-ex-body h2{font-size:17px;margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.v2-ex-body h2 span{background:#173B63;color:#fff;border-radius:50%;width:24px;height:24px;font-size:13px;display:grid;place-items:center;flex:0 0 24px}
+.v2-ex-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.v2-ex-chips span{background:#EDF3F9;color:#173B63;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.v2-ex-body ol{margin:0 0 6px;padding-left:20px}.v2-ex-body li{margin:2px 0}
+.v2-ex-tip{background:#FFF9EC;border-radius:10px;padding:7px 10px;font-size:13.5px;margin:6px 0}
+.v2-ex-act{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin:8px 0}
+.v2-say,.v2-done-btn{border:0;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;transition:transform .12s,background .2s}
+.v2-say{background:#EDF3F9;color:#173B63}.v2-say.on{background:#173B63;color:#fff;animation:v2pulse 1.4s infinite}
+.v2-done-btn{background:#008C95;color:#fff}.v2-done-btn.on{background:#10B981}.v2-say:active,.v2-done-btn:active{transform:scale(.97)}
+@keyframes v2pulse{0%,100%{box-shadow:0 0 0 0 rgba(23,59,99,.35)}50%{box-shadow:0 0 0 8px rgba(23,59,99,0)}}
+.v2-ex-week{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.v2-ex-week label{position:relative;cursor:pointer}.v2-ex-week input{position:absolute;opacity:0;pointer-events:none}
+.v2-ex-week span{display:block;text-align:center;border:1px solid #DCE3EB;border-radius:10px;padding:6px 0;font-weight:700;font-size:13px;transition:all .15s;background:#fff}
+.v2-ex-week label.on span,.v2-ex-week input:checked+span{background:#10B981;color:#fff;border-color:#10B981}
+.v2-app-safe{background:#FFF4F1;border:1px solid #F0C4B8;border-radius:16px;padding:12px 14px;margin-top:6px}.v2-app-safe h2{font-size:15px;margin:0 0 4px;color:#A93427}.v2-app-safe ul{margin:0;padding-left:18px;font-size:14px}
+.v2-app-foot{text-align:center;color:#94A3B8;font-size:11.5px;margin-top:12px}.v2-app-empty{text-align:center;color:#64748B;padding:30px 0}
+html.v2-homeapp-html,body.v2-homeapp{background:#F8FAFC}
+body.v2-homeapp>*:not(#v2HomeApp){display:none!important}
+/* 가정통신문 */
+.v2-letter{border:2px solid #173B63;border-radius:16px;padding:20px 22px;background:#fff;position:relative;overflow:hidden}
+.v2-letter::before{content:'';position:absolute;inset:0 0 auto 0;height:8px;background:repeating-linear-gradient(90deg,#173B63 0 22px,#008C95 22px 44px,#F4C542 44px 66px)}
+.v2-letter-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;color:#64748B;margin-top:4px;flex-wrap:wrap}
+.v2-letter-badge{background:#173B63;color:#fff;border-radius:6px;padding:3px 10px;font-weight:800;letter-spacing:.1em}
+.v2-letter-title{text-align:center;font-size:24px;margin:12px 0 6px;color:#173B63;letter-spacing:-.01em}
+.v2-letter-greet{background:#F7FAFD;border-left:4px solid #008C95;border-radius:8px;padding:10px 12px;font-size:14px}
+.v2-letter-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+.v2-letter-table th{background:#EDF3F9;color:#173B63;padding:7px;border:1px solid #C9DAEC}.v2-letter-table td{border:1px solid #DCE3EB;padding:7px;vertical-align:middle}
+.v2-letter-table small{color:#64748B;display:block;margin-top:2px}
+.v2-letter-ex{display:flex;align-items:center;gap:8px}.v2-letter-fig{width:72px;flex:0 0 72px;background:#EDF3F9;border-radius:8px}.v2-letter-fig .v2-fig{max-height:52px}
+.v2-letter-ck{text-align:center;width:42px;font-size:18px}
+.v2-letter-ck label{display:inline-block;cursor:pointer}.v2-letter-ck input{position:absolute;opacity:0;pointer-events:none}
+.v2-letter-ck span{display:inline-grid;place-items:center;width:26px;height:26px;border:2px solid #94A3B8;border-radius:7px;transition:all .15s}
+.v2-letter-ck input:checked+span{background:#008C95;border-color:#008C95}.v2-letter-ck input:checked+span::after{content:'✓';color:#fff;font-weight:900}
+.v2-letter-ck input:focus-visible+span{outline:2px solid #2468A2}
+.v2-letter-foot{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+.v2-letter-safe{background:#FFF6F3;border-radius:10px;padding:9px 12px;font-size:13px}.v2-letter-safe ul{margin:4px 0;padding-left:18px}.v2-letter-note{margin:6px 0 0;font-size:12.5px;color:#475569}
+.v2-letter-qrwrap{text-align:center;font-size:11px;color:#64748B}.v2-letter-qr{width:150px;height:150px;display:block;margin:0 auto 4px}
+.v2-letter-sign{display:flex;justify-content:space-between;gap:10px;margin-top:14px;padding-top:10px;border-top:1px dashed #94A3B8;font-size:13px}
+@media(max-width:700px){.v2-letter-foot{grid-template-columns:1fr}.v2-letter{padding:16px 12px}}
+@media print{.v2-summary,.v2-patient-view,.v2-sum-act{display:none!important}}
+@media (prefers-reduced-motion:reduce){.v2-pop,.v2-cmp-bars i,.v2c-bar,.v2c-hbar,.v2c-line,.v2c-area,.v2-ex,main>section.v2-enter,.v2-modal,.v2-stack i,.v2-meter i{animation:none!important}.v2c-line{stroke-dashoffset:0}}
+.v2-board-t .iv-mini{white-space:nowrap}
+.v2-ex-body h2{color:#173B63}
+</style>
 </head><body>
 <header><h1>물리치료 평가 · 이상결과 및 임상추론</h1><p class="sub">병력청취 → 체계적 고찰 → 검사 및 측정 → 이상결과 및 임상추론 → 치료 계획 → 예후 → 중재 → 결과. 대한의사협회 의학용어집 제6판의 한글 우선·권장용어 원칙을 참고해 표기를 정리하고, 이해를 위해 영문/임상 용례를 병기했습니다. 자동 생성 결과는 교육용 임상 가설이며 단독 진단에 사용하지 마세요.</p><p class="sub" style="margin-top:5px"><b>박민우 시나리오(가상 환자)</b>가 모든 항목에 입력되어 있습니다. 실제 환자에게는 반드시 직접 문진·검사한 결과를 입력하세요.</p><div class="roles"><span>문진: 환자에게 정보 얻기</span><span>검사 및 측정: 치료자 평가</span><span>위험신호 확인 시 의학적 평가 우선</span><span>이 브라우저에 자동 저장</span></div></header>
 <nav><div class="in"><button data-s="s1" class="on">1 병력청취</button><button data-s="s2">2 체계적 고찰</button><button data-s="s3">3 검사 및 측정</button><button data-s="s4">4 이상결과 및 임상추론</button><button data-s="s5">5 치료 계획</button><button data-s="s6">6 예후</button><button data-s="s7">7 중재</button><button data-s="s8">8 결과</button></div></nav>
@@ -1765,16 +2007,68 @@ function autoQueries(){
  if(!IV.evidence.kciEdited)IV.evidence.kciQuery='추간판 탈출증 '+(sel[0]?sel[0].kci:'물리치료');
  const pico=autoPICO();IV.evidence.pico=Object.assign({},pico);
 }
+
+/* ---------- 통합 검색 + DB별 개별 검색창 · 출처 배지 · 중복 제거 ---------- */
+const DB_BADGE={pubmed:['PubMed','pubmed'],consensus:['Consensus','consensus'],pedro:['PEDro','pedro'],scholar:['Scholar','scholar']};
+function srcBadgesHTML(it){
+ const k=(it&&it.kinds)||[];
+ const b=k.filter(x=>DB_BADGE[x]).map(x=>`<span class="v2-src ${DB_BADGE[x][1]}" title="${H(KIND_LABEL[x]||x)}에서 검색됨">${DB_BADGE[x][0]}</span>`).join('');
+ const via=(it&&it.vias||[]).length?`<span class="v2-via" title="실제로 논문을 가져온 공개 API">via ${H(it.vias.join(' · '))}</span>`:'';
+ if(!b&&it&&/사전 검증/.test(it.source||''))return '<span class="v2-src verified" title="팀이 DOI·원문을 사전 확인한 논문">사전 검증</span>';
+ if(!b&&it&&/KCI/.test(it.source||''))return '<span class="v2-src kci">KCI</span>';
+ return b?`<span class="v2-srcs">${b}${via}</span>`:'';
+}
+function searchBoxesHTML(){
+ const db=(kind,label,field,note)=>`<div class="v2-db" data-db="${kind}"><div class="v2-db-h"><span class="v2-src ${DB_BADGE[kind][1]}">${DB_BADGE[kind][0]}</span><b>${label}</b></div>${field}<button type="button" class="btn" data-act="search" data-kind="${kind}">${DB_BADGE[kind][0]}만 검색</button><p class="iv-note">${note}</p></div>`;
+ return `<div class="v2-search">
+ <div class="v2-unified"><label class="iv-f"><span>통합 검색 — PubMed·Consensus·PEDro·Scholar 4개 DB를 한 번에 검색하고 같은 논문은 하나로 합칩니다</span><input data-iv="evidence.unifiedQ" placeholder="비워 두면 아래 DB별 검색어를 각각 사용합니다 (예: neural mobilization sciatica)"></label><button type="button" class="btn primary" data-act="searchAll">통합 검색 (4개 DB)</button></div>
+ <div class="v2-dbgrid">
+ ${db('pubmed','PubMed 개별 검색',`<textarea data-iv="evidence.query" aria-label="PubMed 검색어"></textarea>`,'PubMed(E-utilities)·Europe PMC에서 검색합니다.')}
+ ${db('consensus','Consensus형 개별 검색',`<textarea data-iv="evidence.consensusQ" aria-label="Consensus형 검색 질문"></textarea>`,'Consensus는 공개 검색 API가 없어 영어 질문을 Semantic Scholar·PubMed·Europe PMC로 검색합니다.')}
+ ${db('pedro','PEDro형 개별 검색',`<textarea data-iv="evidence.pedroQ" aria-label="PEDro형 검색어" placeholder="비워 두면 PubMed 검색어를 그대로 사용"></textarea>`,'RCT·체계적 고찰·지침만 거릅니다. PEDro 점수는 결과 카드의 [PEDro에서 점수 확인]으로 확인합니다.')}
+ ${db('scholar','Scholar형 개별 검색',`<textarea data-iv="evidence.scholarQ" aria-label="Scholar형 검색어"></textarea>`,'Google Scholar는 공개 API가 없어 Semantic Scholar·Crossref·PubMed로 키워드 검색합니다.')}
+ </div>
+ <div class="iv-row"><button type="button" class="btn" data-act="kciPanel">KCI 검색·직접 등록</button></div></div>`;
+}
+function mergeKindResults(bag,items,kind){
+ let dup=0;
+ for(const it of items){
+  const ex=bag.find(b=>sameDoc(b,it));
+  if(ex){dup++;ex.kinds=[...new Set([...(ex.kinds||[]),kind])];ex.vias=[...new Set([...(ex.vias||[]),...(it.vias||[])])];if(!ex.analysis&&it.analysis)ex.analysis=it.analysis;if(!ex.fittFT&&it.fittFT)ex.fittFT=it.fittFT;for(const key of ['pmid','pmcid','doi'])if(!ex[key]&&it[key])ex[key]=it[key]}
+  else{it.kinds=[...new Set([...(it.kinds||[]),kind])];bag.push(it)}
+ }
+ return dup;
+}
+async function runSearchAll(){
+ if(searching)return;
+ const E=IV.evidence,uq=String(E.unifiedQ||'').trim();
+ const kinds=['pubmed','consensus','pedro','scholar'];const bag=[],srcs=new Set(),errs=[];let raw=0,dups=0,failed=0;
+ const saved={query:E.query,scholarQ:E.scholarQ,consensusQ:E.consensusQ,pedroQ:E.pedroQ};
+ for(const k of kinds){
+  if(uq){E.query=uq;E.scholarQ=uq;E.consensusQ=uq;E.pedroQ=uq}
+  const job=runSearch(k);Object.assign(E,saved);
+  await job;
+  const L=E.last;if(!L||L.kind!==k)continue;
+  if(L.failed)failed++;
+  String(L.source||'').split(' · ').filter(Boolean).forEach(x=>srcs.add(x));errs.push(...(L.errors||[]).map(x=>DB_BADGE[k][0]+' — '+x));
+  const ready=L.items.filter(isSearchAbstractReady);raw+=ready.length;dups+=mergeKindResults(bag,ready,k);
+ }
+ bag.forEach((it,i)=>{it.rid='u'+i});
+ E.last={kind:'all',query:uq||'DB별 검색어 각각 사용',date:today(),time:nowStr(),source:[...srcs].join(' · ')||'-',fallback:false,errors:errs,excluded:[],screened:raw,count:bag.length,raw,dups,abstractChecked:true,unverified:0,noPMC:0,items:bag,failed:failed===kinds.length};
+ selectSearch('all');persist();
+ const host=q('#ivResults');if(host)host.innerHTML=resultsHTML();
+ toast(`통합 검색 완료 · ${raw}건 중 중복 ${dups}건을 합쳐 ${bag.length}편을 표시합니다.`);
+}
 function renderT2(){
  const E=IV.evidence;if(!E.query)autoQueries();
  const p=q('#iv-t2');
  p.innerHTML=`<div class="card"><h2>② 중재 근거 검색</h2><p class="hint">환자 정보로 PICO 질문과 영문 검색어 초안을 자동으로 만듭니다(직접 수정 가능). 관심 중재를 고르면 검색어가 다시 만들어집니다. <b>다운로드한 파일을 PC용 크롬으로 열어야</b> 논문 검색·번역이 됩니다.</p>
  <h3>1. 관심 중재 (요추 추간판 탈출증)</h3><div class="iv-chips">${INTERESTS.map(x=>`<label><input type="checkbox" data-iva="evidence.interests" data-v="${x.id}">${H(x.ko)}</label>`).join('')}</div>
  <div class="iv-row"><label class="iv-chips"><label><input type="checkbox" data-iv="evidence.recent">최근 10년 논문만</label></label><button type="button" class="iv-mini" data-act="picoAuto">PICO·검색어 다시 만들기</button></div>
- <div class="iv-grid">${fTA('evidence.pico.P','P · 대상(Patient)')}${fTA('evidence.pico.I','I · 중재(Intervention)')}${fTA('evidence.pico.C','C · 비교(Comparison)')}${fTA('evidence.pico.O','O · 결과(Outcome)')}${fTA('evidence.pico.question','PICO 질문','','full')}${fTA('evidence.query','PubMed 영문 검색어(PubMed·PEDro형)','','full')}${fIN('evidence.scholarQ','Scholar형 검색어(키워드)','text','','')}${fIN('evidence.consensusQ','Consensus형 검색 질문(영어 문장)','text','','')}</div>
+ <div class="iv-grid">${fTA('evidence.pico.P','P · 대상(Patient)')}${fTA('evidence.pico.I','I · 중재(Intervention)')}${fTA('evidence.pico.C','C · 비교(Comparison)')}${fTA('evidence.pico.O','O · 결과(Outcome)')}${fTA('evidence.pico.question','PICO 질문','','full')}</div>
  ${cardSearchBanner()}
  <h3 style="margin-top:14px">2. 검색</h3>
- <div class="iv-row"><button type="button" class="btn" data-act="search" data-kind="pubmed">PubMed 검색</button><button type="button" class="btn" data-act="search" data-kind="scholar">Scholar형 검색</button><button type="button" class="btn" data-act="search" data-kind="consensus">Consensus형 검색</button><button type="button" class="btn" data-act="search" data-kind="pedro">PEDro형 검색</button><button type="button" class="btn" data-act="kciPanel">KCI 검색·직접 등록</button></div>
+ ${searchBoxesHTML()}
  <p class="iv-note">검색 대상 근거 수준: 임상 지침 · 메타 분석 · 체계적 고찰 · RCT. 모든 검색·예비 경로에서 동일하게 선별합니다. 일반 종설·비무작위 임상시험·연구계획서는 제외합니다. 검색처별 결과를 합쳐 중복을 제거합니다. 초록 전문과 전체 한국어 번역을 모두 확인한 논문만 표시합니다. PEDro형은 PubMed 검색이며 PEDro 점수는 별도 확인합니다.</p>
  <div id="scPicks">${scPicksHTML()}</div><div id="ivResults">${resultsHTML()}</div>
  <details class="iv-card" id="ivKciPanel"><summary>KCI(국내 학술지) 검색 및 직접 등록</summary><div class="iv-card-body"><p class="hint">KCI에서 직접 검색한 논문의 서지정보와 초록을 등록합니다.</p>
@@ -1888,11 +2182,11 @@ function evidenceClass(it){
 }
 function levelHTML(it){const c=evidenceClass(it);return `<div class="iv-row">${c.levels.map(x=>`<span class="iv-badge info">근거 수준: ${H(x)}</span>`).join('')||'<span class="iv-badge warn">근거 수준 확인 필요</span>'}</div><p class="iv-note">${H(c.reason)}. 연구 설계 분류이며 GRADE·논문 품질을 뜻하지 않습니다.</p>`;}
 function screenEvidence(res){const excluded=[];const items=res.items.filter(it=>{const c=evidenceClass(it);if(!c.levels.length){excluded.push(c.reason);return false}return true});return {...res,items,excluded,screened:res.items.length};}
-const KIND_LABEL={pubmed:'PubMed 검색',scholar:'Scholar형 검색',consensus:'Consensus형 검색',pedro:'PEDro형 검색'};
+const KIND_LABEL={pubmed:'PubMed 검색',scholar:'Scholar형 검색',consensus:'Consensus형 검색',pedro:'PEDro형 검색',all:'통합 검색(4개 DB)'};
 function paintSearchSelection(){
  const active=IV.evidence.activeSearch||IV.evidence.last?.kind||'pubmed';
- qq('#iv-t2 [data-act="search"], #iv-t2 [data-act="kciPanel"]').forEach(b=>{
-  const selected=(b.dataset.kind||'kci')===active;
+ qq('#iv-t2 [data-act="search"], #iv-t2 [data-act="kciPanel"], #iv-t2 [data-act="searchAll"]').forEach(b=>{
+  const selected=(b.dataset.act==='searchAll'?'all':(b.dataset.kind||'kci'))===active;
   b.classList.toggle('primary',selected);
   b.setAttribute('aria-pressed',String(selected));
  });
@@ -1939,6 +2233,7 @@ function combineSearchCandidates(results,previous){
    if(!existing.pmcStatus&&item.pmcStatus)existing.pmcStatus=item.pmcStatus;
    if(existing.design===RX&&item.design!==RX)existing.design=item.design;
    existing.types=[...new Set([...(existing.types||[]),...(item.types||[])])];
+   existing.vias=[...new Set([...(existing.vias||[]),...(item.vias||[])])];
   }
  }
  for(const item of combined){
@@ -1955,7 +2250,7 @@ function combineSearchCandidates(results,previous){
 async function runSearch(kind){
  if(searching)return;
  const E=IV.evidence;
- const input=kind==='scholar'?E.scholarQ:kind==='consensus'?E.consensusQ:E.query;
+ const input=kind==='scholar'?E.scholarQ:kind==='consensus'?E.consensusQ:kind==='pedro'?(String(E.pedroQ||'').trim()||E.query):E.query;
  if(!String(input||'').trim()){alert('검색어가 비어 있습니다.');return}
  searching=true;
  IV.evidence.scShown=true;scRefreshPicks();
@@ -1994,11 +2289,13 @@ async function runSearch(kind){
    const name=tries[index][0];
    if(result.status==='fulfilled'){
     sources.push(name);
+    (result.value?.items||[]).forEach(it=>{it.vias=[name]});
     results.push(result.value);
    }else errors.push(name+': '+fetchReason(result.reason));
   });
   const previous=[...(E.last?.items||[]),...E.list].filter(isSearchAbstractReady);
   const recent=alternative.match(/"([0-9]{4})"\s*(?:\[(?:dp|pdat)\])?\s*:\s*"3000"\s*\[(?:dp|pdat)\]/i);
+  const rawCount=results.reduce((a,r)=>a+((r&&r.items)||[]).length,0);
   const unique=combineSearchCandidates(results,previous)
    .filter(item=>!recent||(Number(item.year)>=Number(recent[1])));
   const screened=screenEvidence({items:unique});
@@ -2006,7 +2303,7 @@ async function runSearch(kind){
   const candidates=withPMC.sort((a,b)=>Number(isVerifiedAbstract(b))-Number(isVerifiedAbstract(a)));
   const last={kind,query,date:today(),time:nowStr(),source:sources.join(' · '),fallback:false,errors,
    excluded:screened.excluded,screened:unique.length,count:unique.length,abstractChecked:true,
-   unverified:0,noPMC:screened.items.length-withPMC.length,items:[],failed:!results.length};
+   unverified:0,noPMC:screened.items.length-withPMC.length,items:[],failed:!results.length,raw:rawCount,dups:Math.max(0,rawCount-unique.length)};
   E.last=last;
   progress('초록 전문과 전체 한국어 번역 확인 중… (0/'+candidates.length+')');
   q('#ivResults')?.firstElementChild?.setAttribute('data-search-progress','');
@@ -2016,6 +2313,7 @@ async function runSearch(kind){
    if(status)status.textContent='초록 전문과 전체 한국어 번역 확인 중… ('+done+'/'+total+')';
    if(!item){last.unverified++;return}
    item.rid='r'+index;
+   item.kinds=[kind];
    last.items.push(item);
    if(status&&isSearchAbstractReady(item)&&fittShownOK(item))host.insertAdjacentHTML('beforeend',resHTML(item,last));
   });
@@ -2034,7 +2332,7 @@ async function runSearch(kind){
 
 function resultsHeader(last,verified){
  const fitt=fittStats(last);
- const head=`<div class="iv-meta"><b>${H(KIND_LABEL[last.kind])}</b> · 검색일 ${H(last.date)} · 검색어 <code>${H(firstLine(last.query,300))}</code></div>`;
+ const head=`<div class="iv-meta"><b>${H(KIND_LABEL[last.kind])}</b>${last.dups!=null?` · <span class="v2-dedup">여러 DB 중복 ${last.dups}건 자동 제거</span>`:''} · 검색일 ${H(last.date)} · 검색어 <code>${H(firstLine(last.query,300))}</code></div>`;
  if(last.failed)return head+`<div class="iv-alert"><b>검색 실패</b><br>${last.errors.map(H).join('<br>')}<br>다운로드한 파일을 PC용 크롬에서 열고 다시 검색하세요.</div>`;
  return head+`<div class="iv-meta" style="margin:4px 0 6px">검색 경로 <span class="iv-src-tag ${last.fallback?'fb':''}">${H(last.source)}</span> · 중복 제거 후 후보 ${last.count}편 · 초록 전문·전체 한국어 번역 확인 ${verified}편${last.unverified?' · 초록 요건 미충족 '+last.unverified+'편 제외':''} · PMCID 있는 논문만${last.noPMC?' (PMCID 없음 '+last.noPMC+'편 제외)':''} · 원문 분석 완료 ${fitt.checked}편${fitt.fail?' · 원문 접근 제한·추출 실패 '+fitt.fail+'편':''} · FITT-VP 미확인 ${fitt.none}편 제외 · 표시 ${fitt.shown}편 (6요소 모두 명시 ${fitt.full}편) · FITT-VP 포함 개수가 많은 순으로 정렬${last.errors.length?' · 실패한 경로 '+last.errors.map(H).join(' / '):''}</div>`;
 }
@@ -2056,7 +2354,7 @@ const authorsShort=a=>!a||!a.length?RX:a.length>3?a.slice(0,3).join(', ')+' 외'
 function linkHTML(it){return ['PMCID <span data-pmc-key="'+H(pmcKey(it))+'">'+pmcHTML(it)+'</span>',it.pmid?`PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${H(it.pmid)}/" target="_blank" rel="noopener">${H(it.pmid)}</a>`:'PMID 없음',it.doi?`DOI <a href="https://doi.org/${H(it.doi)}" target="_blank" rel="noopener">${H(it.doi)}</a>`:'DOI 없음',it.url&&!it.pmid&&!it.doi?`<a href="${H(it.url)}" target="_blank" rel="noopener">원문 링크</a>`:''].filter(Boolean).join(' · ')}
 function resHTML(it,L){
  const added=IV.evidence.list.some(e=>sameDoc(e,it));
- return `<div class="iv-res">${levelHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>${fittPanelHost(it,'r:'+it.rid)}
+ return `<div class="iv-res">${levelHTML(it)}${srcBadgesHTML(it)}<h4>${H(it.title)} ${fittBadgeHTML(it)}</h4><div class="iv-meta">${H(authorsShort(it.authors))} · ${H(it.year||'연도 미상')} · <i>${H(it.journal||'학술지 미상')}</i><br>연구 설계: <b>${H(it.design)}</b>${it.design!==RX?' (분류 기준은 위 설명 참조)':''} · ${linkHTML(it)}<br>검색일 ${H(L.date)} · 검색어 ${H(firstLine(L.query,90))}</div>${fittPanelHost(it,'r:'+it.rid)}
  <div class="iv-row"><button type="button" class="iv-mini" data-act="absToggle" data-rid="${it.rid}">초록 정리·번역 보기</button><button type="button" class="iv-mini" data-act="evAdd" data-rid="${it.rid}">근거 목록 추가${added?' · 중재 연결':''}</button><button type="button" class="iv-mini" data-act="pedro" data-rid="${it.rid}">PEDro에서 점수 확인</button></div>
  <div class="iv-abs iv-hidden" id="abs-${it.rid}"></div></div>`;
 }
@@ -3157,17 +3455,17 @@ async function translateItem(it){
 function findItem(key){const [w,id]=key.split(':');if(w==='s'){const p=scP(id);return p?scItem(p):null}if(w==='k')return IV.evidence.kciAnalysis;if(w==='r')return IV.evidence.last?.items.find(x=>x.rid===id);if(w==='e')return IV.evidence.list.find(x=>x.id===id);return null}
 /* 근거 목록 */
 const EV_FIELDS=[['population','연구 대상'],['intervention','중재군'],['comparison','비교군'],['outcome','결과'],['followup','추적기간'],['dose','보고된 용량']];
-function evFromItem(it,source){return{id:uid(),source,addedAt:today(),searchDate:IV.evidence.last?.date||today(),query:IV.evidence.last?.query||'',title:it.title,authors:it.authors||[],year:it.year||'',journal:it.journal||'',design:it.design||RX,types:it.types||[],pmid:it.pmid||'',doi:it.doi||'',url:it.url||'',secs:it.secs||[],abstract:it.abstract||'',tr:it.tr||null,pmcid:it.pmcid||'',pmcStatus:it.pmcStatus||'',analysis:it.analysis||null,abstractSource:it.abstractSource||'',population:'',intervention:'',comparison:'',outcome:'',followup:'',dose:'',grade:'',gradeSrc:'',pedro:'',checked:'미확인',memo:''}}
+function evFromItem(it,source){return{kinds:[...(it.kinds||[])],vias:[...(it.vias||[])],id:uid(),source,addedAt:today(),searchDate:IV.evidence.last?.date||today(),query:IV.evidence.last?.query||'',title:it.title,authors:it.authors||[],year:it.year||'',journal:it.journal||'',design:it.design||RX,types:it.types||[],pmid:it.pmid||'',doi:it.doi||'',url:it.url||'',secs:it.secs||[],abstract:it.abstract||'',tr:it.tr||null,pmcid:it.pmcid||'',pmcStatus:it.pmcStatus||'',analysis:it.analysis||null,abstractSource:it.abstractSource||'',population:'',intervention:'',comparison:'',outcome:'',followup:'',dose:'',grade:'',gradeSrc:'',pedro:'',checked:'미확인',memo:''}}
 function evListHTML(){
  const L=IV.evidence.list;if(!L.length)return `<div class="iv-empty">근거 목록이 비어 있습니다. 검색 결과나 KCI 직접 넣기에서 [근거 목록에 추가]를 누르세요.</div>`;
- return L.map((e,i)=>`<details class="iv-card"><summary><span class="iv-num">E${i+1}</span><span class="iv-src-tag ${/예비|KCI/.test(e.source)?'fb':''}">${H(e.source)}</span>${e.stored?'<span class="iv-badge info" title="서지·처방을 확인해 저장한 논문입니다. 이번 실시간 검색 결과가 아닙니다.">저장된 검증 논문</span>':(/KCI/.test(e.source)?'':'<span class="iv-badge" title="이 기기에서 실시간 검색 결과로 추가한 논문입니다.">실시간 검색에서 추가</span>')}${H(firstLine(e.title,110))} <span class="iv-badge">${H(e.year||'연도 미상')}</span><span class="iv-badge info">${H(e.design||RX)}</span>${e.pedro!==''?`<span class="iv-badge ok">PEDro ${H(e.pedro)}/10</span>`:''}${e.checked&&e.checked!=='미확인'?`<span class="iv-badge ok">${H(e.checked)}</span>`:'<span class="iv-badge warn">초록·원문 미확인</span>'}</summary><div class="iv-card-body">${levelHTML(e)}
+ return L.map((e,i)=>`<details class="iv-card" data-evid="${H(e.id)}"><summary><span class="iv-num">E${i+1}</span>${srcBadgesHTML(e)}${window.aidxV2?.reviewBadge?window.aidxV2.reviewBadge(e):''}<span class="iv-src-tag ${/예비|KCI/.test(e.source)?'fb':''}">${H(e.source)}</span>${e.stored?'<span class="iv-badge info" title="서지·처방을 확인해 저장한 논문입니다. 이번 실시간 검색 결과가 아닙니다.">저장된 검증 논문</span>':(/KCI/.test(e.source)?'':'<span class="iv-badge" title="이 기기에서 실시간 검색 결과로 추가한 논문입니다.">실시간 검색에서 추가</span>')}${H(firstLine(e.title,110))} <span class="iv-badge">${H(e.year||'연도 미상')}</span><span class="iv-badge info">${H(e.design||RX)}</span>${e.pedro!==''?`<span class="iv-badge ok">PEDro ${H(e.pedro)}/10</span>`:''}${e.checked&&e.checked!=='미확인'?`<span class="iv-badge ok">${H(e.checked)}</span>`:'<span class="iv-badge warn">초록·원문 미확인</span>'}</summary><div class="iv-card-body">${levelHTML(e)}
  <div class="iv-meta">${H(authorsShort(e.authors))} · <i>${H(e.journal||'학술지 미상')}</i> · ${linkHTML(e)}${e.source.startsWith('KCI')&&e.url?` · <a href="${H(e.url)}" target="_blank" rel="noopener">KCI 원문</a>`:''}<br>추가일 ${H(e.addedAt)} · 검색일 ${H(e.searchDate)}${e.query?' · 검색어 '+H(firstLine(e.query,80)):''}</div>
  <div class="iv-grid" style="margin-top:8px">${fSEL(`evidence.list.${i}.design`,'연구 설계',['','무작위 대조시험(RCT)','비무작위 대조시험','체계적 문헌고찰','메타분석','진료지침','종설(문헌고찰)','임상시험','단일군 전후 연구','관찰연구','사례 보고','기타',RX])}${fSEL(`evidence.list.${i}.checked`,'초록·원문 확인 여부',['미확인','초록만 확인','원문 확인'])}
  ${EV_FIELDS.map(([k,l])=>`<div>${fTA(`evidence.list.${i}.${k}`,l)}<p class="iv-note">${H(l)} 확인 기준: 자동 추출하지 않는 항목입니다. 빈칸은 아직 입력·검증되지 않았다는 뜻이며, 논문의 미보고를 뜻하지 않습니다. 원문 확인 후 미보고라면 확인한 절·표·쪽과 이유를 함께 적어 주세요.</p></div>`).join('')}
  ${fSEL(`evidence.list.${i}.grade`,'GRADE (논문에 보고된 경우만)',['',RX,'높음(High)','중등도(Moderate)','낮음(Low)','매우 낮음(Very low)'])}${fIN(`evidence.list.${i}.gradeSrc`,'GRADE 출처(논문의 표·쪽 등)','text','보고된 경우 출처 기재')}
  ${fIN(`evidence.list.${i}.pedro`,'PEDro 점수 (0~10)','number','PEDro에서 확인')}${fTA(`evidence.list.${i}.memo`,'메모(이 환자 적용 시 고려점)','')}</div>
  <p class="iv-note">GRADE 확인 필요: 연구 설계만으로 등급을 산정할 수 없어 논문에 보고된 평가와 출처를 직접 확인해야 합니다. PEDro 점수 확인 필요: 현재 검색 API에서 점수를 제공하지 않아 PEDro에서 별도 확인해야 합니다. 초록·원문 미확인은 사용자가 검토 완료를 기록하지 않은 상태입니다.</p><details style="margin-top:8px"><summary class="iv-mini" style="display:inline-block">초록 정리 표 보기</summary><div class="iv-abs">${absBlock(e,'e:'+e.id)}</div></details>
- <div class="iv-row"><button type="button" class="iv-mini" data-act="linkExisting" data-id="${e.id}">중재에 연결</button><button type="button" class="iv-mini" data-act="pedroEv" data-id="${e.id}">PEDro에서 점수 확인</button><button type="button" class="iv-mini" data-act="evDel" data-id="${e.id}" style="color:var(--warn)">목록에서 삭제</button></div></div></details>`).join('');
+ <div class="iv-row"><button type="button" class="iv-mini v2-review-btn" data-v2review="${H(e.id)}">논문 검토(Verification)</button><button type="button" class="iv-mini" data-act="linkExisting" data-id="${e.id}">중재에 연결</button><button type="button" class="iv-mini" data-act="pedroEv" data-id="${e.id}">PEDro에서 점수 확인</button><button type="button" class="iv-mini" data-act="evDel" data-id="${e.id}" style="color:var(--warn)">목록에서 삭제</button></div></div></details>`).join('');
 }
 let kciAnalysisTimer=null;
 function kciPreview(){
@@ -3220,7 +3518,9 @@ function linkedPapersHTML(c,target){
  }).join('')||'<div class="iv-empty">연결된 논문을 찾을 수 없습니다.</div>';
 }
 function refreshLinkedPapers(c){const el=qq('[data-linked-card]').find(x=>x.dataset.linkedCard===c.id);if(el)el.innerHTML=linkedPapersHTML(c)}
-function unlinkEvidence(target,id){const L=explicitLinks();L[target]=(L[target]||[]).filter(x=>x!==id);if(IV.evidenceLinkMeta?.[target])delete IV.evidenceLinkMeta[target][id];persist();refreshAllExplicitLinks();toast('선택한 항목에서만 연결을 해제했습니다.')}
+function unlinkEvidence(target,id){const L=explicitLinks();L[target]=(L[target]||[]).filter(x=>x!==id);if(IV.evidenceLinkMeta?.[target])delete IV.evidenceLinkMeta[target][id];
+ const uc=IV.program.cards.find(x=>'card:'+x.id===target);if(uc){initMatchState(uc);uc.evidence=(uc.evidence||[]).filter(x=>x!==id);uc.matchOverrides[id]=false;if(uc.fittSel)uc.fittSel=uc.fittSel.filter(x=>x!==id);relinkFitt(uc)}
+ persist();refreshAllExplicitLinks();toast('선택한 항목에서만 연결을 해제했습니다.')}
 function refreshAllExplicitLinks(){IV.program.cards.forEach(refreshLinkedPapers);const edu=q('#ivEduLinked');if(edu)edu.innerHTML=linkedPapersHTML(null,'education');qq('#iv-t4 [data-linked-home]').forEach(el=>el.innerHTML=linkedPapersHTML(null,el.dataset.linkedHome))}
 function ensureEvidenceItem(it){let e=IV.evidence.list.find(x=>sameDoc(x,it));if(!e){const L=IV.evidence.last;const source=it.source||(L?(L.source+(L.fallback?' (예비 경로)':'')+' · '+(KIND_LABEL[L.kind]||L.kind)):'직접 등록');e=evFromItem(it,source);IV.evidence.list.push(e)}return e}
 /* ---------- 근거 목록 추가: 논문 기반 관련 중재 추천·정렬 ---------- */
@@ -3587,7 +3887,7 @@ function doseEvidence(c,k){
  const patterns={freq:/(?:\b(?:\d+|once|twice|three|four|five)\s*(?:times?|sessions?|days?)?\s*(?:per|a|each)\s*(?:week|day)|(?:주|일)\s*\d+\s*회|매일)/i,period:/(?:\b(?:for|over|during)\s+(?:\d+|six|eight|twelve)\s*[- ]?(?:weeks?|months?)|\d+\s*(?:주간|주 동안|주간 동안|개월간))/i,time:/(?:\d+\s*[-–~]?\s*\d*\s*(?:minutes?|mins?)\b|\d+\s*분)/i,reps:/(?:\d+\s*(?:repetitions?|reps)\b|\d+\s*회\s*(?:반복|씩))/i,sets:/(?:\d+\s*sets?\b|\d+\s*세트)/i,hold:/(?:hold|held|holding|유지).{0,50}(?:\d+\s*(?:seconds?|초))|(?:\d+\s*(?:seconds?|초)).{0,50}(?:hold|held|유지)/i,rest:/(?:rest|휴식).{0,50}\d+|\d+.{0,50}(?:rest|휴식)/i,intensity:/(?:\d+\s*%\s*(?:of\s*)?(?:1\s*RM|MVC|HR)|RPE\s*\d+)/i};
  const pat=patterns[k];if(!pat||(c.category==='환자 교육'&&k==='intensity'))return [];
  const hits=[];
- (c.evidence||[]).forEach(id=>{const e=IV.evidence.list.find(x=>x.id===id);if(!e)return;
+ fittIds(c).forEach(id=>{const e=IV.evidence.list.find(x=>x.id===id);if(!e)return;
  const text=e.dose||[e.analysis?.st?.rows?.met,e.analysis?.methods?.text].filter(Boolean).join('\n');
  const sentences=[...new Set(text.split(/(?<=[.!?。])\s+|\n+/).filter(Boolean))];
  sentences.forEach(t=>{if(pat.test(t)&&!/(?:follow[- ]?up|at baseline|추적|기저선)/i.test(t))hits.push({id,title:e.title,text:t,source:e.dose?'근거 목록에 직접 정리된 용량':e.analysis?.sources?.met||'논문 방법 항목'})});
@@ -3621,11 +3921,11 @@ function applyPaperDoses(c){
 function refreshDoseCard(c){const i=IV.program.cards.indexOf(c);if(i<0)return;const el=qq('#ivCards [data-card]').find(x=>x.dataset.card===c.id)?.querySelector('.iv-dosebox');if(el){el.innerHTML=doseHTML(c,i);fill(el)}}
 const doseJobs=new WeakMap();
 async function syncPaperDoses(c){
- const signature=JSON.stringify([c.category,c.evidence]);
+ const signature=JSON.stringify([c.category,c.evidence,c.fittSel||[]]);
  if(doseJobs.get(c)===signature)return;
  doseJobs.set(c,signature);c.doseLoading=true;c.doseError='';applyPaperDoses(c);refreshDoseCard(c);
  try{for(const id of [...c.evidence]){const e=IV.evidence.list.find(x=>x.id===id);if(e)await analyzePaper(e)}
- if(JSON.stringify([c.category,c.evidence])!==signature)return;
+ if(JSON.stringify([c.category,c.evidence,c.fittSel||[]])!==signature)return;
  applyPaperDoses(c);
  }catch(e){c.doseError='논문 분석 실패 — '+fetchReason(e)}finally{
  if(doseJobs.get(c)===signature){doseJobs.delete(c);c.doseLoading=false;refreshDoseCard(c);persist()}
@@ -3650,6 +3950,46 @@ function doseHeading(c){
 }
 function progressionLabel(c){return FITT_CATS.includes(c.category)?'점진적 증가 (P · Progression) 및 감량 기준':'진행·감량 기준'}
 function progressionField(c,ci){return fTA(`program.cards.${ci}.progress`,progressionLabel(c),'언제 무엇을 늘리거나 줄일지 작성')}
+
+/* ---------- FITT-VP 반영 논문 선택: 여러 편 선택·다른 논문으로 전환 시 즉시 연동 ---------- */
+function fittCandidates(c){
+ const ids=[...new Set([...(explicitLinks()['card:'+c.id]||[]),...(c.evidence||[])])];
+ return ids.map(id=>IV.evidence.list.find(e=>e.id===id)).filter(Boolean);
+}
+function fittSelected(c,list){
+ const sel=(c&&c.fittSel)||[];if(!sel.length)return list;
+ const f=list.filter(e=>sel.includes(e.id));return f.length?f:list;
+}
+function fittIds(c){const all=c.evidence||[];const sel=c.fittSel||[];if(!sel.length)return all;const f=all.filter(id=>sel.includes(id));return f.length?f:all}
+function fittShort(e){const p=scPaperOf(e);if(p&&SC_SHORT[p.key])return SC_SHORT[p.key];const a=String((e.authors||[])[0]||'').split(/[ ,]/)[0];return (a||firstLine(e.title,18))+' '+(e.year||'')}
+function fittSelHTML(c){
+ const list=fittCandidates(c);
+ if(!list.length)return '<p class="iv-note">FITT-VP 반영 논문: 연결된 논문이 없습니다. ② 근거 목록에서 이 중재에 논문을 연결하면 논문별 FITT-VP가 자동으로 채워집니다.</p>';
+ const sel=new Set((c.fittSel||[]).filter(id=>list.some(e=>e.id===id)));const all=!sel.size;
+ return `<div class="v2-fittsel-row"><b>FITT-VP 반영 논문</b><button type="button" class="v2-chip ${all?'on':''}" data-fittsel-card="${H(c.id)}" data-fittsel-ev="">연결 논문 전체 (${list.length}편)</button>${list.map(e=>`<button type="button" class="v2-chip ${sel.has(e.id)?'on':''}" data-fittsel-card="${H(c.id)}" data-fittsel-ev="${H(e.id)}" title="${H(e.title)}">${H(fittShort(e))}</button>`).join('')}</div><p class="iv-note">논문을 누르면 그 논문의 프로토콜로 FITT-VP(빈도·강도·시간·형태·총량·점진성) '논문 근거' 칸이 바로 바뀝니다. 여러 편을 함께 누르면 선택한 논문들의 처방을 논문별로 나란히 보여 줍니다. 학생 제안 칸은 바뀌지 않습니다.</p>`;
+}
+function relinkFitt(c){
+ if(!c)return;
+ if(c.coreKey)scFillCard(c);
+ doseJobs.delete(c);applyPaperDoses(c);syncPaperDoses(c);
+ const box=qq('#ivCards [data-card]').find(x=>x.dataset.card===c.id);
+ if(box){
+  const fs=box.querySelector('[data-fittsel]');if(fs)fs.innerHTML=fittSelHTML(c);
+  const sf=box.querySelector('[data-scfitt]');if(sf)sf.innerHTML=scFittHTML(c);
+  refreshDoseCard(c);fill(box);
+ }
+ persist();
+}
+function onFittSel(ev){
+ const b=ev.target.closest&&ev.target.closest('[data-fittsel-card]');if(!b)return;
+ const c=IV.program.cards.find(x=>x.id===b.dataset.fittselCard);if(!c)return;
+ const id=b.dataset.fittselEv;
+ if(!id)c.fittSel=[];
+ else{const s=new Set(c.fittSel||[]);if(s.has(id))s.delete(id);else s.add(id);c.fittSel=[...s]}
+ relinkFitt(c);
+ const names=fittSelected(c,fittCandidates(c)).map(fittShort).join(', ');
+ toast('FITT-VP를 '+(names||'연결 논문')+' 기준으로 다시 연동했습니다.');
+}
 function renderT3(){
  const P=IV.program,cur=srcHash(),p=q('#iv-t3');const probs=rowsOf('plan.problem.',9);const gl=goalOptions();const ev=IV.evidence.list;
  for(const card of P.cards){
@@ -3666,7 +4006,7 @@ function renderT3(){
  <div class="iv-f full"><span>연결된 목표</span><div class="iv-chips">${gl.map(([v,l,t])=>`<label title="${H(t)}"><input type="checkbox" data-iva="program.cards.${ci}.goals" data-v="${v}">${l}</label>`).join('')}</div></div>
  <div class="iv-f full"><span>연결된 근거 논문</span><div class="iv-linked-papers" data-linked-card="${H(c.id)}">${linkedPapersHTML(c)}</div><details><summary class="iv-note" style="cursor:pointer">기존 자동 적합성 추천 및 직접 체크 목록</summary><div data-match-card="${H(c.id)}">${matchChoicesHTML(c,ci)}</div></details></div>
  ${CARD_TEXT.filter(([k])=>k!=='progress').map(([k,l])=>fTA(`program.cards.${ci}.${k}`,l,'아직 작성하지 않음 — 환자 평가·치료계획에 근거하여 작성')).join('')}${fSEL(`program.cards.${ci}.support`,'보조·감독 수준',SUPPORT)}</div>
- <h4 data-dose-heading style="margin:12px 0 4px">${doseHeading(c)}</h4><div class="iv-dosebox">${doseHTML(c,ci)}</div>${scFittHTML(c)}
+ <div class="v2-fittsel" data-fittsel="${H(c.id)}">${fittSelHTML(c)}</div><h4 data-dose-heading style="margin:12px 0 4px">${doseHeading(c)}</h4><div class="iv-dosebox">${doseHTML(c,ci)}</div><div data-scfitt="${H(c.id)}">${scFittHTML(c)}</div>
  <div data-card-progression style="margin-top:8px"${c.category==='환자 교육'?' hidden':''}>${c.category==='환자 교육'?'':progressionField(c,ci)}</div>
  <div class="iv-row"><button type="button" class="iv-mini" data-act="cardEvSearch" data-i="${ci}" title="이 중재의 이름·방법으로 ② 근거 검색을 실행합니다">이 중재 근거 검색</button><button type="button" class="iv-mini" data-act="cardDup" data-i="${ci}">복제</button><button type="button" class="iv-mini" data-act="cardUp" data-i="${ci}">위로</button><button type="button" class="iv-mini" data-act="cardDel" data-i="${ci}" style="color:var(--warn)">삭제</button></div></div></details>`}).join(''):'<div class="iv-empty">중재 카드가 없습니다. [치료 계획(5)의 중재 불러오기] 또는 [중재 카드 추가]를 누르세요.</div>'}</div></div>`+scAutoBtnHTML();
  fill(p);P.cards.forEach(c=>syncPaperDoses(c));scheduleMatching();
@@ -4011,6 +4351,7 @@ async function onClick(e){
  case 't1orig':IV.confirm.edits[b.dataset.k]='';persist();renderT1();break;
  case 'picoAuto':autoQueries();persist();renderT2();break;
  case 'search':b.disabled=true;await runSearch(b.dataset.kind);b.disabled=false;break;
+  case 'searchAll':b.disabled=true;try{await runSearchAll()}finally{b.disabled=false}break;
  case 'absToggle':{const box=q('#abs-'+b.dataset.rid);const it=findItem('r:'+b.dataset.rid);if(box.classList.toggle('iv-hidden'))return;if(!box.firstElementChild)box.innerHTML=analysisHTML(it,'r:'+it.rid);break}
  case 'abstractLanguage':await showAbstractLanguage(b);break;
  case 'fittReanalyze':{const it=findItem(b.dataset.key);if(it){b.disabled=true;await fetchFullTextFITT(it,{force:true});}break}
@@ -4550,7 +4891,7 @@ function scLinkedEvidence(card){
 }
 function scLinked(card){
  const core=card?scCore(card.coreKey):null;if(!core)return [];
- const keys=[...new Set(scLinkedEvidence(card).map(e=>scPaperOf(e)?.key).filter(Boolean))].filter(k=>scP(k).fitt[core.key]);
+ const keys=[...new Set(fittSelected(card,scLinkedEvidence(card)).map(e=>scPaperOf(e)?.key).filter(Boolean))].filter(k=>scP(k).fitt[core.key]);
  return keys.sort((a,b)=>scP(a).rank-scP(b).rank);
 }
 function scByText(by,keys){return keys.map(k=>by?.[k]).filter(Boolean).join(' · ')}
@@ -4567,6 +4908,12 @@ function scDecorateEvidence(e,p){
 function scFillCard(c){
  const core=scCore(c.coreKey);if(!core)return false;
  const keys=scLinked(c);
+ const refill=!!c.scFilledOnce,prevStudent={},prevProgress=c.progress;
+ if(refill)Object.entries(c.dose||{}).forEach(([k,v])=>{if(v&&String(v.student||'').trim())prevStudent[k]=v.student});
+ if(!keys.length&&refill){
+  Object.values(c.dose||{}).forEach(d=>{if(d&&d.manualPaper&&d.verifiedPaper){d.paper='';d.manualPaper=false;d.verifiedPaper=false}});
+  c.scFilledFrom=[];return false;
+ }
  Object.assign(c,{name:c.name||core.name,category:core.category,support:core.support});
  if(!c.problems?.length)c.problems=core.problems.map(String);
  if(!c.goals?.length)c.goals=[...core.goals];
@@ -4580,8 +4927,10 @@ function scFillCard(c){
  for(const [k] of DOSE[core.category]||[]){
   const code=SC_DOSE_MAP[k];
   const paper=keys.map(pk=>{const p=scP(pk);const v=code?p.fitt[core.key][code].rx:p.extra?.[core.key]?.[k];return v?SC_SHORT[pk]+': '+v:''}).filter(Boolean).join('\n');
-  dose[k]={paper,student:core.rx[k]||'',manualPaper:!!paper,verifiedPaper:!!paper};
+  dose[k]={paper,student:(refill&&prevStudent[k]!=null)?prevStudent[k]:(core.rx[k]||''),manualPaper:!!paper,verifiedPaper:!!paper};
  }
+ if(refill&&prevProgress&&!String(prevProgress).startsWith(core.fitt.P.pt))c.progress=prevProgress;
+ c.scFilledOnce=true;
  c.dose=dose;c.scFilledFrom=keys;c.srcHash=srcHash();c.reviewedAt=today();delete c.doseError;
  return true;
 }
@@ -4875,6 +5224,8 @@ function init(){
  qq('nav button[data-s="s7"],nav button[data-s="s8"]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.s==='s7')showTab(IV.ui.tab||'t1');else renderOutcome()}));
  showTab(IV.ui.tab&&RENDER[IV.ui.tab]?IV.ui.tab:'t1');renderOutcome();updateFlags();scheduleMatching();
  window.ivDebug={get IV(){return IV},srcAll,structure,extractTarget,calcRow,persistNow,translateItem,myMemory,chromeTranslate};
+ document.addEventListener('click',onFittSel);
+ window.aidxBridge={get IV(){return IV},persist,persistNow,showTab,renderOutcome,RENDER,IND,indName,calcRow,initOf,orow,lbpTotal,srcAll,ctx,explicitLinks,paperUrl,evidenceClass,fittCount,fittBadgeHTML,scPaperOf,scLinked,scP,SC_SHORT,scFillCard,relinkFitt,fittSelected,fittCandidates,fittIds,doseText,doseEvidence,mergeKindResults,sameDoc,srcBadgesHTML,toast,today,nowStr,H,S,CH,num,EDU,FITT_CATS,DOSE,planGoalTexts,authorsShort,firstLine};
 }
 init();
 (function demoBoot(){
@@ -4891,6 +5242,898 @@ init();
  if(t)setTimeout(()=>toast(t),600);
 })();
 
+})();
+</script>
+<script id="aidx-v2-script">
+/* =====================================================================
+   AIDX 확장 모듈 (기존 화면·데이터는 그대로 두고 새 기능만 덧붙임)
+   - 새 기록은 중재·결과 저장소(ptEvalInterventionV1)의 v2 항목에만 저장
+   - 1~6단계 입력값(data-k)은 읽기만 하며, 설문도구에서 사용자가 [반영]을 누를 때만 씀
+   ===================================================================== */
+(function(){
+'use strict';
+const B=()=>window.aidxBridge;
+if(!B()){console.warn('AIDX 확장: 연결 실패');return}
+const q=(s,r=document)=>r.querySelector(s),qq=(s,r=document)=>[...r.querySelectorAll(s)];
+const H=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const num=v=>{const m=String(v??'').replace(',','.').match(/-?\d+(?:\.\d+)?/);return m?parseFloat(m[0]):null};
+const IVs=()=>B().IV;
+function V(){const iv=IVs();const v=iv.v2||(iv.v2={});v.rf=v.rf||{};v.review=v.review||{};v.report=v.report||{};v.survey=v.survey||[];v.week=v.week||{};v.qtools=v.qtools||[];v.home=v.home||{};return v}
+const persist=()=>B().persist();
+const toast=m=>B().toast(m);
+let SAVED=null,SAVED_T=0;
+function savedBase(){if(Date.now()-SAVED_T>1500){try{SAVED=JSON.parse(localStorage.getItem(MAINKEY)||'{}')||{}}catch(e){SAVED={}}SAVED_T=Date.now()}return SAVED}
+function K(k){const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`);if(e)return e.type==='checkbox'?(e.checked?'1':''):String(e.value??'').trim();const v=savedBase()[k];return v==null||v===false?'':String(v).trim()}
+function picked(g){try{return typeof chosen==='function'?chosen(g):[]}catch(e){return []}}
+const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 쉬운 말 사전(환자용 화면·나레이션) ---------- */
+const PLAIN=[
+ [/\s*\((?:말초화|중심화|등척성)\)/g,''],
+ [/요추\s*추간판\s*탈출증|허리뼈\s*사이원반\s*탈출증|추간판\s*탈출증|사이원반\s*탈출증|HIVD|디스크\s*탈출증/gi,'허리 디스크'],
+ [/추간판|사이원반/g,'디스크(뼈 사이 쿠션)'],[/신경뿌리병증|신경근병증|방사통|좌골신경통/g,'다리로 뻗치는 통증·저림'],
+ [/(?:(?:좌골|궁둥)신경\s*)?신경\s*가동술(?:\s*\([^)]*\))?|(?:(?:좌골|궁둥)신경\s*)?신경\s*슬라이더|슬라이더|텐셔너/g,'다리 신경 부드럽게 움직이기'],[/좌골신경|궁둥신경/g,'다리 신경'],
+ [/하지직거상(?:검사)?\s*(?:\(SLR\))?|SLR/g,'누워서 다리 들어올리기'],[/관절가동범위|가동범위|AROM|PROM|ROM/g,'움직일 수 있는 범위'],
+ [/도수근력검사|MMT/g,'근육 힘 검사'],[/앞정강근/g,'정강이 앞 근육'],[/긴엄지폄근/g,'엄지발가락 드는 근육'],[/중간볼기근|큰볼기근|볼기근/g,'엉덩이 근육'],
+ [/NRS/g,'통증 점수'],[/PSFS/g,'내가 하고 싶은 활동 점수'],[/요추|허리뼈/g,'허리'],[/흉추|등뼈/g,'등'],[/경추|목뼈/g,'목'],
+ [/굽힘/g,'앞으로 숙이기'],[/폄/g,'뒤로 펴기'],[/중재/g,'치료'],[/예후/g,'회복 전망'],[/말초화/g,'저림이 발끝 쪽으로 퍼짐'],[/중심화/g,'통증이 허리 쪽으로 모임'],
+ [/등척성/g,'움직이지 않고 힘주기'],[/(?:몸통\s*)?(?:안정화|운동\s*조절)(?:\s*운동)?/g,'몸통 지키기 운동'],[/코어/g,'몸통'],[/힙\s*힌지/g,'엉덩이 접기'],[/엉덩관절/g,'엉덩이 관절'],
+ [/환측|患側/g,'아픈 쪽'],[/건측/g,'안 아픈 쪽'],[/양측/g,'양쪽'],[/편측/g,'한쪽'],[/기능장애/g,'생활 불편'],[/이상반응/g,'불편한 반응'],
+ [/신경학적/g,'신경과 관련된'],[/마미\s*증후군/g,'허리 신경이 심하게 눌리는 응급 상황'],[/회음부|안장\s*부위/g,'엉덩이 사이·사타구니'],
+ [/\s*\((?:[A-Za-z][^()]*)\)/g,'']
+];
+function plain(t){let s=String(t||'');for(const [re,to] of PLAIN)s=s.replace(re,to);
+ s=s.split('·').map(x=>x.trim()).filter((x,i,a)=>x&&a.indexOf(x)===i).join('·');
+ s=s.replace(/(^|\s)(\S+)(?:\s+\2)+(?=\s|$)/g,'$1$2').replace(/운동\s+운동/g,'운동').replace(/디스크으로/g,'디스크로').replace(/디스크은/g,'디스크는').replace(/디스크이/g,'디스크가');
+ return s.replace(/\s{2,}/g,' ').trim()}
+const PLAIN_IND={painNow:'지금 통증 점수',painMax:'가장 아플 때 통증',lbpq:'허리 때문에 생활이 불편한 정도',flex:'허리를 앞으로 숙이는 정도',slrR:'누워서 오른쪽 다리 들어올리기',mmtTA:'발목을 위로 당기는 힘',mmtEHL:'엄지발가락을 드는 힘',mmtGM:'엉덩이 옆 근육 힘',sit:'편하게 앉아 있는 시간'};
+/* 지표별 '회복 점수(0~100, 높을수록 좋음)' 환산 기준 */
+const NORM={painNow:{max:10},painMax:{max:10},lbpq:{max:75},flex:{max:60},slrR:{max:90},mmtTA:{max:5},mmtEHL:{max:5},mmtGM:{max:5},sit:{max:60},psfs1:{max:10},psfs2:{max:10},psfs3:{max:10}};
+function indById(id){return B().IND.find(d=>d.id===id)}
+function scoreOf(d,v){if(v==null)return null;const n=NORM[d.id]||{max:10};let max=n.max;if(d.id==='sit'){const lt=num(B().orow('sit').ltg);if(lt)max=Math.max(lt,v,1)}const s=d.dir<0?(1-v/max)*100:(v/max)*100;return Math.max(0,Math.min(100,Math.round(s)))}
+
+/* ---------- 결과지표 판정 기준 ---------- */
+const CRIT={
+ painNow:{kind:'absPct',mcid:2,pct:30,rule:'2점 이상 또는 30% 이상 감소 = 임상적으로 의미 있는 변화(MCID)',src:'Farrar 등 2001; Childs 등 2005; Ostelo 등 2008'},
+ painMax:{kind:'absPct',mcid:2,pct:30,rule:'2점 이상 또는 30% 이상 감소 = MCID',src:'Farrar 등 2001; Ostelo 등 2008'},
+ lbpq:{kind:'pct',pct:30,rule:'총점 30% 이상 감소 = 의미 있는 기능 개선',src:'교육용 설문이라 확립된 MCID 없음 — 기능장애 설문의 상대 변화 기준(Ostelo 등 2008)을 준용한 팀 교육용 기준'},
+ flex:{kind:'abs',mcid:10,rule:'10° 이상 증가 = 의미 있는 변화',src:'확립된 MCID 없음 — 측정 오차를 고려한 팀 교육용 기준'},
+ slrR:{kind:'abs',mcid:10,rule:'10° 이상 증가 = 의미 있는 변화',src:'확립된 MCID 없음 — 측정 오차를 고려한 팀 교육용 기준'},
+ mmtTA:{kind:'ord',mcid:1,rule:'1등급 이상 상승 = 근력 향상(서열척도)',src:'MMT는 서열척도 — 등급 변화로만 판정'},
+ mmtEHL:{kind:'ord',mcid:1,rule:'1등급 이상 상승 = 근력 향상(서열척도)',src:'MMT는 서열척도 — 등급 변화로만 판정'},
+ mmtGM:{kind:'ord',mcid:1,rule:'1등급 이상 상승 = 근력 향상(서열척도)',src:'MMT는 서열척도 — 등급 변화로만 판정'},
+ sit:{kind:'abs',mcid:10,rule:'10분 이상 증가 또는 목표 시간 도달 = 의미 있는 변화',src:'확립된 MCID 없음 — 업무 복귀 목표를 반영한 팀 교육용 기준'},
+ psfs:{kind:'abs',mcid:3,rule:'개별 활동 3점 이상 증가 = MCID (평균 점수는 2점)',src:'Stratford 등 1995'}
+};
+function judge(d){
+ const c=B().calcRow(d);const cr=CRIT[d.psfs!=null?'psfs':d.id]||{kind:'abs',mcid:1,rule:'-',src:'-'};
+ const useEnd=c.end!=null;const cur=useEnd?c.end:c.mid;const when=useEnd?'종료(8주)':'중간(4주)';const target=useEnd?c.ltg:c.stg;
+ const unit=d.unit;
+ if(c.I==null||cur==null)return{d,cr,grade:'판정 불가',cls:'na',when:c.I==null?'초기값 없음':'추적값 없음',basis:(c.I==null?'초기값이 없어':'중간·종료값이 아직 없어')+' 변화량을 계산할 수 없습니다. 8-1 표 또는 설문도구에서 값을 입력하세요.'};
+ const imp=d.dir<0?c.I-cur:cur-c.I;const pct=c.I!==0?Math.round(imp/Math.abs(c.I)*100):null;
+ let ok=false;
+ if(cr.kind==='absPct')ok=imp>=cr.mcid||(pct!=null&&pct>=cr.pct);
+ else if(cr.kind==='pct')ok=pct!=null&&pct>=cr.pct;
+ else ok=imp>=cr.mcid;
+ const goalMet=target!=null&&(d.dir<0?cur<=target:cur>=target);
+ if(d.id==='sit'&&goalMet)ok=true;
+ let grade,cls;
+ if(cr.kind==='ord'){grade=imp>=1?'근력 향상':imp===0?'변화 없음':'근력 저하';cls=imp>=1?'good':imp===0?'flat':'bad'}
+ else if(imp>0){grade=ok?'임상적으로 의미 있는 개선':'개선(기준 미만)';cls=ok?'good':'mid'}
+ else if(imp===0){grade='변화 없음';cls='flat'}
+ else{grade='악화';cls='bad'}
+ const dirTxt=d.dir<0?(imp>=0?'감소':'증가'):(imp>=0?'증가':'감소');
+ const basis=`초기 ${c.I}${unit} → ${when} ${cur}${unit} (${Math.abs(imp)}${unit==='/10'||unit==='/75'?'점':unit} ${dirTxt}${pct!=null&&cr.kind!=='ord'?', '+Math.abs(pct)+'%':''}) · 기준 "${cr.rule}" ${cr.kind==='ord'?'':ok?'충족':'미충족'}${target!=null?` · ${useEnd?'장기':'단기'} 목표 ${target}${unit} ${goalMet?'달성':'미달성'}`:''}`;
+ return{d,cr,grade,cls,when:when,basis,goalMet,imp,pct,cur,I:c.I};
+}
+
+/* ---------- 상단 평가 요약 바 ---------- */
+const STEPS=[['s1','병력청취'],['s2','체계적 고찰'],['s3','검사·측정'],['s4','임상추론'],['s5','치료 계획'],['s6','예후'],['s7','중재'],['s8','결과']];
+function ratioDom(sel,scale){const els=qq(sel+' [data-k]');if(!els.length)return null;const filled=els.filter(e=>e.type==='checkbox'?e.checked:String(e.value||'').trim()!=='').length;return Math.min(1,filled/Math.max(1,Math.ceil(els.length*scale)))}
+function keysRatio(keys){return keys.filter(k=>K(k)!=='').length/keys.length}
+function stepPct(){
+ const iv=IVs(),o={};
+ o.s1=(keysRatio(['b.name','b.age','b.sex','b.dx','b.cc','pain.now','opq.t'])*7+(picked('redflags').length?1:0)+(picked('goal.priority').length?1:0))/9;
+ o.s2=ratioDom('#s2',.45)??0;
+ o.s3=ratioDom('#s3',.3)??0;
+ o.s4=keysRatio(['out.problems','out.problemAnalysis','out.summary','dx.pt']);
+ o.s5=keysRatio(['plan.problem.0','plan.goal.short.0','plan.goal.long.0','plan.stage.v2.0.0']);
+ o.s6=keysRatio(['prognosis.functional','prognosis.duration','prognosis.positive','prognosis.negative','prognosis.summary']);
+ o.s7=[!!iv.confirm.snap,iv.evidence.list.length>0,iv.program.cards.length>0,iv.edu.home.length>0,iv.sessions.length>0,iv.review.decisions.length>0].filter(Boolean).length/6;
+ const rows=Object.values(iv.outcome.rows||{});
+ o.s8=[rows.some(r=>String(r.mid||r.end||'')!==''),Object.values(iv.outcome.goals||{}).some(g=>g&&g.status),String(iv.outcome.overall||'').trim()!=='',String(iv.outcome.author?.name||'').trim()!==''].filter(Boolean).length/4;
+ Object.keys(o).forEach(k=>o[k]=Math.round(Math.max(0,Math.min(1,o[k]||0))*100));
+ return o;
+}
+function latestPain(){const ss=IVs().sessions;for(let i=ss.length-1;i>=0;i--){const v=num(ss[i].prePain);if(v!=null)return{v,src:ss[i].no+'회기 중재 전'}}const v=num(K('pain.now'));return v==null?null:{v,src:'초기 평가'}}
+function summaryHTML(){
+ const p=stepPct(),iv=IVs();const done=Object.values(p).filter(x=>x>=100).length;
+ const total=Math.round(Object.values(p).reduce((a,b)=>a+b,0)/8);
+ const flags=picked('redflags').filter(x=>x&&x!=='해당 없음');
+ const rfLive=rfSummary();
+ const pain=latestPain();const lb=B().lbpTotal();
+ const list=iv.evidence.list;const rv=list.filter(e=>(V().review[e.id]||{}).status==='확인 완료').length;
+ const goals=Object.values(iv.outcome.goals||{}).filter(g=>g&&g.status);const met=goals.filter(g=>g.status==='달성').length;
+ const name=K('b.name'),age=K('b.age'),sex=K('b.sex'),dx=K('b.dx');
+ return `<div class="v2-sum-in">
+ <div class="v2-sum-id"><div class="v2-sum-who">${name?H(name):'환자 미입력'}${age?` <small>${H(age)}세</small>`:''}${sex?` <small>${H(sex)}</small>`:''}</div><div class="v2-sum-dx" title="${H(dx)}">${dx?H(dx.length>46?dx.slice(0,46)+'…':dx):'진단명 미입력'}</div>
+ <div class="v2-sum-total"><span>전체 진행</span><i><b style="width:${total}%"></b></i><em>${total}% · 완료 ${done}/8</em></div></div>
+ <div class="v2-sum-steps" role="list">${STEPS.map(([s,l],i)=>{const v=p[s];const st=v>=100?'done':v>0?'part':'none';return `<button type="button" role="listitem" class="v2-step ${st}" data-v2go="${s}" title="${l} ${v}%"><span class="v2-ring" style="--p:${v}"><span>${v>=100?'✓':i+1}</span></span><span class="v2-step-l">${l}</span><span class="v2-step-v">${v}%</span></button>`}).join('')}</div>
+ <div class="v2-sum-kpi">
+  <span class="v2-kpi ${pain&&pain.v>=7?'bad':pain&&pain.v>=4?'mid':'ok'}" title="${pain?H(pain.src):''}"><small>현재 통증</small><b>${pain?pain.v+'/10':'—'}</b></span>
+  <span class="v2-kpi"><small>요통 설문</small><b>${lb!=null?lb+'/75':'—'}</b></span>
+  <span class="v2-kpi ${flags.length||rfLive.urgent?'bad':rfLive.any?'mid':'ok'}" title="1-5 초기 위험신호 · ⑤ 회기별 위험신호"><small>위험신호</small><b>${flags.length+rfLive.any?(flags.length+rfLive.any)+'건':'없음'}</b></span>
+  <span class="v2-kpi"><small>회기</small><b>${iv.sessions.length}회</b></span>
+  <span class="v2-kpi"><small>근거 논문</small><b>${list.length}편</b><em>팀 확인 ${rv}</em></span>
+  <span class="v2-kpi"><small>목표 달성</small><b>${goals.length?met+'/'+goals.length:'—'}</b></span>
+ </div>
+ <div class="v2-sum-act"><button type="button" class="btn" data-v2act="qtools">📝 설문도구</button><button type="button" class="btn primary v2-pt-btn" data-v2act="patient">👤 환자에게 보여주기</button></div>
+ </div>`;
+}
+let sumT=null;
+function renderSummary(){
+ const el=q('#v2Summary');if(!el)return;
+ el.innerHTML=summaryHTML();
+ const p=stepPct();qq('nav button[data-s]').forEach(b=>{const v=p[b.dataset.s]??0;b.style.setProperty('--v2p',v+'%');b.classList.toggle('v2-done',v>=100)});
+ if(document.body.classList.contains('v2-patient'))renderPatient();
+}
+function sumSoon(){clearTimeout(sumT);sumT=setTimeout(renderSummary,450)}
+
+/* ---------- 환자용 보기 ---------- */
+const face=v=>v==null?'🙂':v<=1?'😀':v<=3?'🙂':v<=5?'😐':v<=7?'😣':'😫';
+function patientHTML(){
+ const iv=IVs(),pain=latestPain(),init=num(K('pain.now'));
+ const nm=K('b.name');
+ const rows=B().IND.map(d=>{const c=B().calcRow(d);const cur=c.end??c.mid;if(c.I==null)return null;const label=d.psfs!=null?(iv.outcome.psfs[d.psfs]?plain(iv.outcome.psfs[d.psfs])+' 하기':null):PLAIN_IND[d.id];if(!label)return null;return{label,a:scoreOf(d,c.I),b:cur!=null?scoreOf(d,cur):null}}).filter(Boolean).slice(0,6);
+ const goals=[K('goal.patientVoice'),...iv.outcome.psfs.filter(Boolean).map(x=>x+' 다시 편하게 하기')].filter(Boolean).slice(0,4);
+ const cards=[...new Set(iv.program.cards.map(c=>{const H2=window.aidxV2Home;const k=H2?H2.tplKey(c.name,c.method):'generic';return k!=='generic'?H2.TPL[k].title:plain(String(c.name||'').replace(/\(.*?\)/g,''))}).filter(Boolean))];
+ const homes=homeItems();
+ const better=rows.filter(r=>r.b!=null&&r.b>r.a).length;
+ return `<div class="v2-pt">
+ <div class="v2-pt-head"><div><h2>${nm?H(nm)+' 님의':'나의'} 회복 이야기</h2><p>어려운 말 없이, 지금까지 얼마나 좋아졌는지 보여 드릴게요.</p></div><button type="button" class="btn" data-v2act="patient">치료사 화면으로 돌아가기</button></div>
+ <div class="v2-pt-grid">
+  <div class="v2-pt-card v2-pop"><h3>지금 통증</h3><div class="v2-face">${face(pain?.v)}</div><div class="v2-painbar"><i style="width:${pain?pain.v*10:0}%"></i></div><p class="v2-big">${pain?pain.v:'?'} <small>/ 10점</small></p><p>${init!=null&&pain&&pain.src!=='초기 평가'?(pain.v<init?`처음 ${init}점보다 <b>${init-pain.v}점 줄었어요</b> 👏`:pain.v>init?`처음 ${init}점보다 조금 높아요. 치료사와 이야기해요.`:'처음과 비슷해요.'):'0점은 안 아픔, 10점은 가장 심하게 아픔이에요.'}</p></div>
+  <div class="v2-pt-card v2-pop" style="--d:.08s"><h3>처음과 지금 비교 <small>막대가 길수록 좋아요</small></h3>${rows.length?rows.map(r=>`<div class="v2-cmp"><span>${H(r.label)}</span><div class="v2-cmp-bars"><i class="a" style="width:${r.a}%"><em>처음</em></i>${r.b!=null?`<i class="b" style="width:${r.b}%"><em>지금</em></i>`:'<i class="b none"><em>아직 다시 재지 않았어요</em></i>'}</div>${r.b!=null&&r.b>r.a?'<b class="v2-up">좋아졌어요</b>':''}</div>`).join(''):'<p>아직 다시 잰 기록이 없어요.</p>'}${better?`<p class="v2-cheer">${better}가지가 좋아졌어요!</p>`:''}</div>
+  <div class="v2-pt-card v2-pop" style="--d:.16s"><h3>나의 목표</h3>${goals.length?'<ul class="v2-goal">'+goals.map(g=>`<li>🎯 ${H(plain(g))}</li>`).join('')+'</ul>':'<p>치료사와 함께 목표를 정해요.</p>'}</div>
+  <div class="v2-pt-card v2-pop" style="--d:.24s"><h3>이렇게 치료하고 있어요</h3>${cards.length?'<ul class="v2-goal">'+cards.map(c=>`<li>💪 ${H(c)}</li>`).join('')+'</ul>':'<p>치료 계획을 준비하고 있어요.</p>'}</div>
+  <div class="v2-pt-card v2-pop" style="--d:.32s"><h3>집에서 할 운동</h3>${homes.length?'<ul class="v2-goal">'+homes.map(h=>`<li>🏠 ${H(h.title)} <small>${H(plain(h.reps))}</small></li>`).join('')+'</ul><button type="button" class="btn primary" data-v2act="openHomeApp">📱 운동 앱으로 보기</button>':'<p>아직 정해진 집 운동이 없어요.</p>'}</div>
+  <div class="v2-pt-card v2-pop warn" style="--d:.4s"><h3>이럴 땐 바로 병원에 가세요</h3><ul class="v2-goal">${SAFE_LINES.map(x=>`<li>🚨 ${H(x)}</li>`).join('')}</ul></div>
+ </div></div>`;
+}
+const SAFE_LINES=['소변이나 대변을 참기 어렵거나 잘 안 나올 때','엉덩이 사이·사타구니 감각이 둔해질 때','다리 힘이 갑자기 빠지거나 발이 끌릴 때','양쪽 다리가 함께 저리거나 힘이 빠질 때'];
+function renderPatient(){const el=q('#v2Patient');if(el)el.innerHTML=patientHTML()}
+function togglePatient(){
+ const on=!document.body.classList.contains('v2-patient');
+ document.body.classList.toggle('v2-patient',on);
+ if(on){renderPatient();window.scrollTo({top:0,behavior:reduced()?'auto':'smooth'})}
+ qq('.v2-pt-btn').forEach(b=>b.textContent=on?'🩺 치료사 화면':'👤 환자에게 보여주기');
+}
+
+/* ---------- 위험신호(Red Flags) — ⑤·⑥ ---------- */
+const RF=[
+ ['bladder','urgent','새로 생긴 대소변 조절 장애(소변이 안 나오거나 참기 어려움)'],
+ ['saddle','urgent','회음부·안장 부위(엉덩이 사이·사타구니) 감각 저하'],
+ ['progweak','urgent','빠르게 진행하는 다리 근력 약화(발처짐·발이 끌림)'],
+ ['bilat','urgent','양쪽 다리에 새로 생긴 저림·근력 약화'],
+ ['fever','refer','원인 모를 발열·오한 또는 체중 감소'],
+ ['night','refer','자세와 관계없이 지속되는 야간·휴식 시 통증'],
+ ['trauma','refer','최근 큰 외상·낙상 후 새로 생긴 통증'],
+ ['cancer','refer','암 병력이 있으면서 새로 생긴 허리 통증'],
+ ['periph','modify','중재 중·후 저림이 무릎 아래·발끝으로 더 퍼짐(말초화)'],
+ ['flare','modify','중재 후 통증 NRS 2점 이상 증가가 다음 날까지 지속'],
+ ['neuro','modify','새로운 감각 저하·반사 변화·근력 저하(MMT 1등급 이상 감소)']
+];
+const RFLV={urgent:['즉시 중단 · 응급 의뢰','중재를 시행하지 않고 오늘 바로 응급실 또는 전문의 진료를 받도록 안내합니다(마미증후군 등 응급 가능성).','bad'],refer:['중재 보류 · 진료 의뢰','담당 의사에게 의뢰해 의학적 평가를 받은 뒤 중재 재개 여부를 정합니다.','mid'],modify:['중재 조정 · 재평가','강도·범위를 줄이거나 해당 중재를 멈추고 신경학적 검사를 다시 합니다.','info']};
+function sessAuto(s,i){const out=[];const a=num(s.prePain),b=num(s.postPain);if(a!=null&&b!=null&&b-a>=2)out.push('flare');const ss=IVs().sessions;if(i>0){const pv=num(ss[i-1].prePain);if(pv!=null&&a!=null&&a-pv>=2)out.push('flare')}if(/말초|발끝|퍼짐|무릎 아래/.test([s.immediate,s.adverseDesc,s.nextResp].join(' '))&&!/말초화\s*없|퍼지지 않|없음/.test([s.immediate,s.adverseDesc].join(' ')))out.push('periph');return [...new Set(out)]}
+function rfSummary(){const iv=IVs(),v=V();let any=0,urgent=0;iv.sessions.forEach(s=>{const r=v.rf[s.id]||{};RF.forEach(([id,lv])=>{if(r[id]==='yes'){any++;if(lv==='urgent')urgent++}})});return{any,urgent}}
+function rfPanel5(){
+ const iv=IVs(),ss=iv.sessions,v=V();
+ if(!ss.length)return `<div class="card v2-rf" id="v2rf5"><h2>🚩 위험신호(Red Flags) 확인</h2><p class="hint">회기를 추가하면 회기마다 위험신호를 확인하고 기록할 수 있습니다. 아래 신호는 중재 전·중·후 언제든 확인합니다.</p>${rfLegend()}</div>`;
+ const sel=v.rfSel&&ss.some(s=>s.id===v.rfSel)?v.rfSel:ss[ss.length-1].id;const si=ss.findIndex(s=>s.id===sel);const s=ss[si];const r=v.rf[s.id]||(v.rf[s.id]={});
+ const auto=sessAuto(s,si);
+ const yes=RF.filter(([id])=>r[id]==='yes');const worst=yes.some(x=>x[1]==='urgent')?'urgent':yes.some(x=>x[1]==='refer')?'refer':yes.length?'modify':null;
+ const unchecked=RF.filter(([id])=>!r[id]).length;
+ return `<div class="card v2-rf" id="v2rf5"><h2>🚩 위험신호(Red Flags) 확인 <span class="iv-badge ${worst?RFLV[worst][2]==='bad'?'bad':'warn':unchecked?'':'ok'}">${worst?RFLV[worst][0]:unchecked?'미확인 '+unchecked+'개':'이번 회기 이상 없음'}</span></h2>
+ <p class="hint">중재 전·중·후에 아래 신호를 확인합니다. '있음'이 하나라도 있으면 해당 단계의 조치를 따르고 ⑥ 반응 확인에 반영합니다. 체크는 진단이 아니라 안전 확인 기록입니다.</p>
+ <div class="iv-row"><label class="iv-f" style="min-width:200px"><span>확인할 회기</span><select data-v2rfsel>${ss.map(x=>`<option value="${H(x.id)}" ${x.id===sel?'selected':''}>${H(x.no)}회기 (${H(x.date||'')})</option>`).join('')}</select></label><button type="button" class="iv-mini" data-v2act="rfAllNo" data-sid="${H(s.id)}">모두 '없음'으로 확인</button><label class="iv-f"><span>확인자</span><input data-v2rf="${H(s.id)}.by" value="${H(r.by||'')}" placeholder="이름"></label></div>
+ ${auto.length?`<div class="iv-alert yellow"><b>자동 감지</b> — 이 회기 기록에서 ${auto.map(a=>H(RF.find(x=>x[0]===a)[2])).join(', ')} 가능성이 보입니다. 확인 후 '있음/없음'을 선택하세요.</div>`:''}
+ ${worst?`<div class="v2-rf-alert ${RFLV[worst][2]}"><b>${RFLV[worst][0]}</b> ${RFLV[worst][1]}</div>`:''}
+ <div class="v2-rf-list">${RF.map(([id,lv,t])=>`<div class="v2-rf-item lv-${lv} ${r[id]==='yes'?'yes':''} ${auto.includes(id)&&!r[id]?'auto':''}"><span class="v2-rf-lv">${RFLV[lv][0]}</span><span class="v2-rf-t">${H(t)}</span><span class="v2-seg">${[['no','없음'],['yes','있음'],['nt','미확인']].map(([k,l])=>`<label><input type="radio" name="rf-${H(s.id)}-${id}" data-v2rfv="${H(s.id)}|${id}" value="${k}" ${r[id]===k?'checked':''}><span>${l}</span></label>`).join('')}</span></div>`).join('')}</div>
+ ${rfLegend()}</div>`;
+}
+function rfLegend(){return `<details class="v2-rf-legend"><summary>단계별 조치 기준 보기</summary>${Object.entries(RFLV).map(([k,[t,d]])=>`<p><b>${t}</b> — ${d}</p>`).join('')}<p class="iv-note">초기 평가의 위험신호는 1-5에서, 회기 중 새로 생긴 신호는 이 표에서 기록합니다.</p></details>`}
+function rfPanel6(){
+ const iv=IVs(),ss=iv.sessions,v=V();const init=picked('redflags').filter(x=>x&&x!=='해당 없음');
+ const rows=ss.map((s,i)=>{const r=v.rf[s.id]||{};const yes=RF.filter(([id])=>r[id]==='yes');const auto=sessAuto(s,i).filter(a=>r[a]!=='yes'&&r[a]!=='no');const nt=RF.filter(([id])=>!r[id]||r[id]==='nt').length;const worst=yes.some(x=>x[1]==='urgent')?'urgent':yes.some(x=>x[1]==='refer')?'refer':yes.length?'modify':null;
+  return `<tr><td>${H(s.no)}회기</td><td>${H(s.date||'')}</td><td>${yes.length?yes.map(x=>H(x[2])).join('<br>'):'<span class="iv-note">없음</span>'}</td><td>${auto.length?auto.map(a=>'⚠ '+H(RF.find(x=>x[0]===a)[2])).join('<br>'):'-'}</td><td>${nt?nt+'개 미확인':'모두 확인'}</td><td>${worst?`<span class="iv-badge ${RFLV[worst][2]==='bad'?'bad':'warn'}">${RFLV[worst][0]}</span>`:auto.length?'<span class="iv-badge warn">자동 감지 · 확인 필요</span>':nt===RF.length?'<span class="iv-badge">확인 기록 없음</span>':nt?'<span class="iv-badge">일부 미확인</span>':'<span class="iv-badge ok">이상 없음 · 유지 가능</span>'}</td></tr>`}).join('');
+ const all=ss.flatMap(s=>RF.filter(([id])=>(v.rf[s.id]||{})[id]==='yes'));
+ const worst=all.some(x=>x[1]==='urgent')?'urgent':all.some(x=>x[1]==='refer')?'refer':all.length?'modify':null;
+ return `<div class="card v2-rf" id="v2rf6"><h2>🚩 위험신호(Red Flags)와 프로그램 판단</h2>
+ <p class="hint">⑤에서 회기별로 기록한 위험신호와 회기 기록에서 자동 감지된 신호를 모아 봅니다. 위험신호가 있으면 '유지·진행'보다 '감량·중단·의뢰 검토'를 먼저 고려합니다.</p>
+ <p><b>초기 평가(1-5) 위험신호</b> ${init.length?init.map(H).join(', '):'선택된 위험신호 없음'}</p>
+ ${ss.length?`<div class="table-wrap iv-table"><table><thead><tr><th>회기</th><th>날짜</th><th>있음으로 기록</th><th>자동 감지(미확인)</th><th>확인 상태</th><th>권고</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="iv-empty">회기 기록이 없습니다.</div>'}
+ ${worst?`<div class="v2-rf-alert ${RFLV[worst][2]}"><b>${RFLV[worst][0]}</b> ${RFLV[worst][1]} <button type="button" class="iv-mini" data-v2act="rfToDecision">판단 초안에 반영</button></div>`:''}
+ ${rfLegend()}</div>`;
+}
+function rfToDecision(){
+ const iv=IVs(),v=V();const all=iv.sessions.flatMap(s=>RF.filter(([id])=>(v.rf[s.id]||{})[id]==='yes').map(x=>({s,x})));if(!all.length)return;
+ const worst=all.some(a=>a.x[1]==='urgent')?'urgent':all.some(a=>a.x[1]==='refer')?'refer':'modify';
+ const d=iv.review.draft;d.choice=worst==='modify'?'감량':worst==='refer'?'의뢰 검토':'중단';
+ d.reason=`[위험신호] ${all.map(a=>a.s.no+'회기: '+a.x[2]).join('; ')} → ${RFLV[worst][0]}. ${RFLV[worst][1]}`+(d.reason?'\n'+d.reason:'');
+ persist();B().RENDER.t6();toast('위험신호를 판단 초안에 반영했습니다. 내용을 확인하고 [판단 저장]을 누르세요.');
+}
+
+/* ---------- 노출 ---------- */
+window.aidxV2Core={q,qq,H,today,num,V,persist,toast,K,picked,plain,PLAIN_IND,NORM,indById,scoreOf,judge,CRIT,renderSummary,sumSoon,renderPatient,togglePatient,rfPanel5,rfPanel6,rfToDecision,RF,reduced,latestPain,homeItems:()=>homeItems()};
+function homeItems(){return (window.aidxV2Home&&window.aidxV2Home.items())||[]}
+})();
+
+/* ---------- QR 코드 생성기(바이트 모드, 오류정정 L/M, 버전 1~40) — 외부 라이브러리 없이 동작 ---------- */
+(function(){
+'use strict';
+const ECC_PER_BLOCK={L:[-1,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],
+ M:[-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]};
+const NUM_BLOCKS={L:[-1,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25],
+ M:[-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49]};
+const FORMAT_BITS={L:1,M:0};
+function rawModules(ver){let r=(16*ver+128)*ver+64;if(ver>=2){const n=Math.floor(ver/7)+2;r-=(25*n-10)*n-55;if(ver>=7)r-=36}return r}
+function dataCodewords(ver,ecl){return Math.floor(rawModules(ver)/8)-ECC_PER_BLOCK[ecl][ver]*NUM_BLOCKS[ecl][ver]}
+function gfMul(x,y){let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z&0xFF}
+function rsDivisor(deg){const r=new Array(deg).fill(0);r[deg-1]=1;let root=1;for(let i=0;i<deg;i++){for(let j=0;j<deg;j++){r[j]=gfMul(r[j],root);if(j+1<deg)r[j]^=r[j+1]}root=gfMul(root,2)}return r}
+function rsRemainder(data,div){const r=new Array(div.length).fill(0);for(const b of data){const f=b^r.shift();r.push(0);div.forEach((c,i)=>r[i]^=gfMul(c,f))}return r}
+function alignPos(ver){if(ver===1)return [];const n=Math.floor(ver/7)+2;const step=ver===32?26:Math.ceil((ver*4+4)/(n*2-2))*2;const size=ver*4+17;const r=[6];for(let p=size-7;r.length<n;p-=step)r.splice(1,0,p);return r}
+function encode(text,ecl='M'){
+ const bytes=[...new TextEncoder().encode(text)];
+ let ver=1;for(;ver<=40;ver++){const cc=ver<10?8:16;if(4+cc+bytes.length*8<=dataCodewords(ver,ecl)*8)break}
+ if(ver>40){if(ecl!=='L')return encode(text,'L');throw new Error('QR에 담기에는 내용이 너무 깁니다.')}
+ const bits=[];const put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1)};
+ put(4,4);put(bytes.length,ver<10?8:16);bytes.forEach(b=>put(b,8));
+ const cap=dataCodewords(ver,ecl)*8;put(0,Math.min(4,cap-bits.length));put(0,(8-bits.length%8)%8);
+ for(let pad=0xEC;bits.length<cap;pad^=0xEC^0x11)put(pad,8);
+ const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b)}
+ // 오류정정 블록·교차 배치
+ const nb=NUM_BLOCKS[ecl][ver],el=ECC_PER_BLOCK[ecl][ver],raw=Math.floor(rawModules(ver)/8),nShort=nb-raw%nb,shortLen=Math.floor(raw/nb);
+ const div=rsDivisor(el),blocks=[];
+ for(let i=0,k=0;i<nb;i++){const len=shortLen-el+(i<nShort?0:1);const dat=data.slice(k,k+len);k+=len;const ecc=rsRemainder(dat,div);if(i<nShort)dat.push(0);blocks.push(dat.concat(ecc))}
+ const all=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==shortLen-el||j>=nShort)all.push(b[i])});
+ // 모듈 배치
+ const size=ver*4+17;const M=[...Array(size)].map(()=>new Array(size).fill(false));const F=[...Array(size)].map(()=>new Array(size).fill(false));
+ const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+ for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;if(x>=0&&x<size&&y>=0&&y<size)set(x,y,d!==2&&d!==4)}};
+ finder(3,3);finder(size-4,3);finder(3,size-4);
+ const ap=alignPos(ver),na=ap.length;
+ for(let i=0;i<na;i++)for(let j=0;j<na;j++){if((i===0&&j===0)||(i===0&&j===na-1)||(i===na-1&&j===0))continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(ap[i]+dx,ap[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+ const drawFormat=mask=>{const d=FORMAT_BITS[ecl]<<3|mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412;const g=i=>((b>>>i)&1)!==0;
+  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+  for(let i=0;i<8;i++)set(size-1-i,8,g(i));for(let i=8;i<15;i++)set(8,size-15+i,g(i));set(8,size-8,true)};
+ drawFormat(0);
+ if(ver>=7){let r=ver;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=ver<<12|r;for(let i=0;i<18;i++){const bit=((b>>>i)&1)!==0;const a=size-11+i%3,c=Math.floor(i/3);set(a,c,bit);set(c,a,bit)}}
+ let i=0;for(let right=size-1;right>=1;right-=2){if(right===6)right=5;for(let v=0;v<size;v++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?size-1-v:v;if(!F[y][x]&&i<all.length*8){M[y][x]=((all[i>>>3]>>>(7-(i&7)))&1)!==0;i++}}}
+ const maskFn=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const apply=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&maskFn[m](x,y))M[y][x]=!M[y][x]};
+ const penalty=()=>{let p=0;for(let y=0;y<size;y++){let run=1;for(let x=1;x<size;x++){if(M[y][x]===M[y][x-1]){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+  for(let x=0;x<size;x++){let run=1;for(let y=1;y<size;y++){if(M[y][x]===M[y-1][x]){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+  for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
+  const pat=line=>{let c=0;const t=line.map(v=>v?1:0).join('');const a='10111010000',b='00001011101';for(let i=0;i+11<=t.length;i++){const w=t.substr(i,11);if(w===a||w===b)c+=40}
+   const pad='0000'+t+'0000';if(pad.startsWith('000010111010000'.slice(0,15))){}return c};
+  for(let y=0;y<size;y++)p+=pat(['','','','',...M[y],'','','',''].map(v=>v===''?false:v));
+  for(let x=0;x<size;x++){const col=[];for(let y=0;y<size;y++)col.push(M[y][x]);p+=pat([false,false,false,false,...col,false,false,false,false])}
+  let dark=0;M.forEach(r=>r.forEach(c=>{if(c)dark++}));p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10;return p};
+ let best=0,bp=Infinity;for(let m=0;m<8;m++){apply(m);drawFormat(m);const p=penalty();if(p<bp){bp=p;best=m}apply(m)}
+ apply(best);drawFormat(best);
+ return{size,modules:M,version:ver,ecl};
+}
+function svg(text,opt={}){
+ const qr=encode(text,opt.ecl||'M');const b=opt.border??4,n=qr.size+b*2;let d='';
+ qr.modules.forEach((row,y)=>row.forEach((c,x)=>{if(c)d+=`M${x+b},${y+b}h1v1h-1z`}));
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" class="${opt.cls||'v2-qr'}" role="img" aria-label="${opt.label||'QR 코드'}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
+}
+function pngDataURL(text,px=8){const qr=encode(text,'M');const b=4,n=qr.size+b*2;const c=document.createElement('canvas');c.width=c.height=n*px;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#111';qr.modules.forEach((row,y)=>row.forEach((v,x)=>{if(v)g.fillRect((x+b)*px,(y+b)*px,px,px)}));return c.toDataURL('image/png')}
+window.aidxQR={encode,svg,pngDataURL};
+})();
+
+/* ---------- 4. 가정운동 웹앱 · QR · 가정통신문 · 운동 그림 · 음성 안내 ---------- */
+(function(){
+'use strict';
+const H=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['월','화','수','목','금'];
+const PUBLIC_URL='https://kt28686614-cell.github.io/AIDX/';
+/* 운동 템플릿: 의학용어 없이 쉬운 말로 작성 */
+const TPL={
+ slider:{title:'다리 신경 부드럽게 움직이기',re:/신경|슬라이더|텐셔너|slider|neural|neuro/i,anim:'slider',
+  steps:['의자나 침대 끝에 편하게 앉아요.','고개를 숙이면서 아픈 쪽 무릎을 굽혀요.','고개를 들어 앞을 보면서 무릎을 천천히 펴요.','다리가 살짝 당길 때까지만 움직이고, 저림이 심해지면 범위를 줄여요.'],
+  tip:'아프게 끝까지 당기지 않아요. 부드럽게 왔다 갔다 해요.'},
+ glute:{title:'엉덩이 근육 힘 기르기',re:/볼기|엉덩이|클램셸|브리지|bridge|밴드|둔근|glute/i,anim:'bridge',
+  steps:['바닥에 똑바로 누워 무릎을 세워요.','숨을 내쉬면서 엉덩이를 천천히 들어 올려요.','어깨부터 무릎까지 한 줄이 되면 잠깐 멈춰요.','숨을 들이쉬면서 천천히 내려와요.'],
+  tip:'허리가 아니라 엉덩이에 힘이 들어가는 느낌이면 잘하고 있어요.'},
+ pressup:{title:'엎드려 허리 펴기',re:/맥켄지|팔\s*펴기|press|엎드려.{0,6}(?:허리|팔)|신전|폄\s*운동|방향\s*선호/i,anim:'pressup',
+  steps:['바닥에 엎드려 손을 어깨 옆에 둬요.','엉덩이는 바닥에 둔 채 팔로 윗몸을 천천히 밀어 올려요.','편한 만큼만 올라갔다가 천천히 내려와요.','다리 저림이 허리 쪽으로 모이면 좋은 신호예요.'],
+  tip:'저림이 발끝 쪽으로 더 퍼지면 바로 멈춰요.'},
+ walk:{title:'가볍게 걷기',re:/걷기|보행|walking|산책/i,anim:'walk',
+  steps:['편한 신발을 신어요.','바른 자세로 팔을 가볍게 흔들며 걸어요.','숨이 조금 찰 정도의 빠르기로 걸어요.','아프면 쉬었다가 다시 걸어요.'],
+  tip:'처음에는 짧게, 조금씩 시간을 늘려요.'},
+ stab:{title:'허리를 지키는 몸통 힘 기르기',re:/아랫배|네발|버드|bird|안정화|코어|드로인|운동\s*조절|몸통/i,anim:'birddog',
+  steps:['네발 기기 자세를 만들어요. 손은 어깨 아래, 무릎은 엉덩이 아래에 둬요.','아랫배에 살짝 힘을 줘요.','한쪽 팔과 반대쪽 다리를 천천히 앞뒤로 뻗어요.','허리가 흔들리지 않게 잠깐 멈췄다가 돌아와요. 반대쪽도 해요.'],
+  tip:'허리가 아래로 처지지 않게 등을 평평하게 유지해요.'},
+ hinge:{title:'허리 대신 엉덩이 접기',re:/힙\s*힌지|hip\s*hinge|엉덩관절을\s*접/i,anim:'hinge',
+  steps:['두 발을 어깨너비로 벌리고 서요.','무릎을 살짝 굽혀요.','등을 곧게 편 채 엉덩이를 뒤로 빼면서 몸을 앞으로 숙여요.','엉덩이에 힘을 주며 다시 일어나요. 세수할 때도 이렇게 해요.'],
+  tip:'등이 둥글게 말리지 않게 해요.'},
+ generic:{title:'스트레칭',re:/.^/,anim:'stretch',steps:['편한 자세로 서요.','팔을 천천히 위로 올리며 숨을 들이쉬어요.','팔을 내리며 숨을 내쉬어요.'],tip:'아프지 않은 범위에서 해요.'}
+};
+const ORDER=['slider','glute','pressup','walk','hinge','stab'];
+function tplKey(name,method){const t=String(name||'');for(const k of ORDER)if(TPL[k].re.test(t))return k;const m=String(method||'');for(const k of ORDER)if(TPL[k].re.test(m))return k;return 'generic'}
+const plain=t=>window.aidxV2Core?window.aidxV2Core.plain(t):String(t||'');
+function short(t,n){t=String(t||'').trim();return t.length>n?t.slice(0,n)+'…':t}
+/* 치료사 화면 기준 운동 목록 */
+function items(){
+ const iv=window.aidxBridge&&window.aidxBridge.IV;if(!iv)return [];
+ return (iv.edu.home||[]).map((h,i)=>{const k=tplKey(h.name,h.method);const t=TPL[k];const nm=String(h.name||'').replace(/^가정운동\s*\d+\s*·\s*/,'').replace(/\(.*?\)/g,'').trim();
+  return{id:h.id||('h'+i),k,title:k==='generic'?(plain(nm)||'가정운동 '+(i+1)):t.title,name:nm,reps:short(h.reps,40),freq:short(h.freq,40),steps:t.steps,tip:t.tip}});
+}
+/* 휴대폰용 링크: 운동 종류·횟수·빈도만 담음(환자 이름은 선택) */
+function b64u(str){const bytes=new TextEncoder().encode(str);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)}
+function payload(opt={}){
+ const v=window.aidxV2Core.V();const its=items();
+ const p={v:1,d:v.home.weekStart||'',x:its.map(it=>it.k==='generic'?[it.k,it.reps,it.freq,short(it.title,24)]:[it.k,it.reps,it.freq])};
+ if(v.home.withName){const nm=window.aidxV2Core.K('b.name');if(nm)p.n=nm.length>=3?nm.slice(1):nm}
+ return p;
+}
+function baseURL(){return /^https?:$/.test(location.protocol)?location.origin+location.pathname:PUBLIC_URL}
+function appURL(){return baseURL()+'#home='+b64u(JSON.stringify(payload()))}
+function decode(hash){try{const m=String(hash||'').match(/#home=([A-Za-z0-9_-]+)/);if(!m)return null;const p=JSON.parse(unb64u(m[1]));if(!p||!Array.isArray(p.x))return null;
+ return{name:p.n||'',weekStart:p.d||'',items:p.x.map((r,i)=>{const k=TPL[r[0]]?r[0]:'generic';const t=TPL[k];return{id:'x'+i,k,title:k==='generic'?(r[3]||'운동 '+(i+1)):t.title,reps:r[1]||'',freq:r[2]||'',steps:t.steps,tip:t.tip}}),key:m[1].slice(0,40)}}catch(e){return null}}
+
+/* ---------- 운동 그림(SVG 애니메이션) ---------- */
+const FIG={
+ slider:{extra:'<rect x="52" y="92" width="80" height="8" rx="3" class="v2-prop"/><path d="M58 100V130M126 100V130" class="v2-prop-l"/>',
+  a:{p:[[80,92,78,54],[80,92,118,92,120,126,132,126],[78,60,96,78,110,86]],h:[86,42]},
+  b:{p:[[80,92,78,54],[80,92,118,92,150,84,154,72],[78,60,96,78,110,86]],h:[74,40]}},
+ pressup:{extra:'<path d="M10 124H190" class="v2-prop-l"/>',
+  a:{p:[[30,120,100,120],[100,120,160,118],[146,118,150,121,166,121]],h:[172,113]},
+  b:{p:[[30,120,100,120],[100,120,148,84],[146,86,150,104,152,121]],h:[156,72]}},
+ birddog:{extra:'<path d="M10 122H190" class="v2-prop-l"/>',
+  a:{p:[[70,82,130,82],[70,82,70,120,52,120],[126,82,126,120],[130,82,133,120],[74,82,78,119,60,119]],h:[142,76]},
+  b:{p:[[70,82,130,82],[70,82,70,120,52,120],[126,82,126,120],[130,82,172,72],[74,82,24,76,10,78]],h:[142,76]}},
+ bridge:{extra:'<path d="M8 124H192" class="v2-prop-l"/>',
+  a:{p:[[40,116,96,116],[96,116,122,94,140,120],[46,118,84,121]],h:[28,111]},
+  b:{p:[[40,116,96,94],[96,94,124,88,140,120],[46,118,84,121]],h:[28,111]}},
+ hinge:{extra:'<path d="M60 132H150" class="v2-prop-l"/>',
+  a:{p:[[100,130,102,104,100,78],[100,78,100,42],[100,48,102,74]],h:[100,30]},
+  b:{p:[[100,130,107,104,92,80],[92,80,130,56],[128,58,132,86]],h:[140,50]}},
+ walk:{extra:'<path d="M40 132H160" class="v2-prop-l"/>',
+  a:{p:[[100,80,100,42],[100,80,88,104,80,130],[100,80,110,104,118,130],[100,48,114,68],[100,48,86,66]],h:[100,30]},
+  b:{p:[[100,80,100,42],[100,80,110,104,118,130],[100,80,88,104,80,130],[100,48,86,66],[100,48,114,68]],h:[100,30]}},
+ stretch:{extra:'<path d="M50 132H150" class="v2-prop-l"/>',
+  a:{p:[[100,130,98,104,100,78],[100,130,104,104,100,78],[100,78,100,42],[100,48,90,74],[100,48,110,74]],h:[100,30]},
+  b:{p:[[100,130,98,104,100,78],[100,130,104,104,100,78],[100,78,100,42],[100,48,84,16],[100,48,116,16]],h:[100,30]}}
+};
+const toD=p=>p.map(l=>'M'+l[0]+' '+l[1]+l.slice(2).reduce((a,v,i)=>a+(i%2===0?' L'+v:' '+v),'')).join(' ');
+function figSVG(k,dur=3.2){
+ const f=FIG[TPL[k]?.anim||'stretch']||FIG.stretch;const A=toD(f.a.p),Bd=toD(f.b.p);
+ const spl='0.45 0 0.55 1;0.45 0 0.55 1';
+ return `<svg viewBox="0 0 200 140" class="v2-fig" role="img" aria-label="${H(TPL[k]?.title||'운동')} 동작 그림">${f.extra}
+ <path d="${A}" class="v2-body"><animate attributeName="d" values="${A};${Bd};${A}" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keySplines="${spl}"/></path>
+ <circle cx="${f.a.h[0]}" cy="${f.a.h[1]}" r="9" class="v2-head"><animate attributeName="cx" values="${f.a.h[0]};${f.b.h[0]};${f.a.h[0]}" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keySplines="${spl}"/><animate attributeName="cy" values="${f.a.h[1]};${f.b.h[1]};${f.a.h[1]}" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keySplines="${spl}"/></circle></svg>`;
+}
+
+/* ---------- 음성 안내(Web Speech API) ---------- */
+let speakingId=null;
+function speak(it,btn){
+ const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesisUtterance==='undefined'){alert('이 브라우저는 음성 안내를 지원하지 않아요. 크롬이나 사파리 최신 버전에서 열어 주세요.');return}
+ if(speakingId===it.id){ss.cancel();speakingId=null;document.querySelectorAll('[data-v2speak]').forEach(b=>{b.classList.remove('on');b.textContent='🔊 설명 듣기'});return}
+ ss.cancel();
+ const text=[it.title+'.',...it.steps,it.reps?('횟수는 '+plain(it.reps)+'.'):'',it.freq?('하는 때는 '+plain(it.freq)+'.'):'',it.tip].filter(Boolean).join(' ').replace(/[×x]\s*/g,' 곱하기 ').replace(/~/g,' 에서 ');
+ const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=.92;u.pitch=1;
+ const ko=(ss.getVoices()||[]).find(v=>/^ko/i.test(v.lang));if(ko)u.voice=ko;
+ document.querySelectorAll('[data-v2speak]').forEach(b=>{b.classList.remove('on');b.textContent='🔊 설명 듣기'});
+ if(btn){btn.classList.add('on');btn.textContent='⏹ 멈추기'}
+ speakingId=it.id;u.onend=u.onerror=()=>{speakingId=null;if(btn){btn.classList.remove('on');btn.textContent='🔊 설명 듣기'}};
+ ss.speak(u);
+}
+
+/* ---------- 주간 체크(월~금) ---------- */
+function mondayOf(d){const x=new Date(d);const day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x}
+const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
+function weekLabel(start){const s=start?new Date(start+'T00:00'):mondayOf(new Date());if(isNaN(s))return '';const e=new Date(s);e.setDate(s.getDate()+4);return fmt(s)+' ~ '+fmt(e)}
+function todayIdx(){const d=(new Date().getDay()+6)%7;return d<5?d:-1}
+
+/* 공통 운동 앱 화면(휴대폰·미리보기 모두 사용) */
+function appHTML(data,store){
+ const its=data.items;const total=its.length*5;const done=its.reduce((a,it)=>a+(store.get(it)||[]).filter(Boolean).length,0);
+ const pct=total?Math.round(done/total*100):0;const ti=todayIdx();const sel=store.day!=null?store.day:(ti<0?0:ti);
+ const todayDone=its.length&&its.every(it=>(store.get(it)||[])[sel]);
+ return `<div class="v2-app">
+ <header class="v2-app-h"><div><p class="v2-app-kicker">우리 집 운동 시간</p><h1>${data.name?H(data.name)+' 님, ':''}오늘도 함께 해요</h1><p class="v2-app-week">${H(weekLabel(data.weekStart))} 주간</p></div>
+ <div class="v2-app-ring" style="--p:${pct}"><b>${pct}%</b><small>이번 주</small></div></header>
+ <div class="v2-app-days" role="group" aria-label="요일 선택">${DAYS.map((d,i)=>{const all=its.length&&its.every(it=>(store.get(it)||[])[i]);return `<button type="button" data-v2day="${i}" class="${i===sel?'on':''} ${all?'full':''} ${i===ti?'today':''}">${d}${all?'<i>✓</i>':''}</button>`}).join('')}</div>
+ ${todayDone?`<div class="v2-app-cheer">🎉 ${DAYS[sel]}요일 운동을 모두 했어요! 정말 잘했어요.</div>`:''}
+ ${its.length?its.map((it,i)=>{const w=store.get(it)||[];return `<article class="v2-ex ${w[sel]?'done':''}" style="--d:${i*.07}s">
+  <div class="v2-ex-fig">${figSVG(it.k)}</div>
+  <div class="v2-ex-body"><h2><span>${i+1}</span>${H(it.title)}</h2>
+  <div class="v2-ex-chips">${it.reps?`<span>🔁 ${H(plain(it.reps))}</span>`:''}${it.freq?`<span>📅 ${H(plain(it.freq))}</span>`:''}</div>
+  <ol>${it.steps.map(s=>`<li>${H(s)}</li>`).join('')}</ol><p class="v2-ex-tip">💡 ${H(it.tip)}</p>
+  <div class="v2-ex-act"><button type="button" class="v2-say" data-v2speak="${H(it.id)}">🔊 설명 듣기</button><button type="button" class="v2-done-btn ${w[sel]?'on':''}" data-v2check="${H(it.id)}|${sel}">${w[sel]?'✓ '+DAYS[sel]+'요일 완료':DAYS[sel]+'요일 했어요'}</button></div>
+  <div class="v2-ex-week">${DAYS.map((d,di)=>`<label class="${w[di]?'on':''}"><input type="checkbox" data-v2check="${H(it.id)}|${di}" ${w[di]?'checked':''}><span>${d}</span></label>`).join('')}</div></div></article>`}).join(''):'<p class="v2-app-empty">치료사가 아직 운동을 정하지 않았어요.</p>'}
+ <div class="v2-app-safe"><h2>이럴 땐 멈추고 연락하세요</h2><ul><li>저림이 발끝 쪽으로 더 퍼질 때</li><li>운동 뒤 통증이 다음 날까지 평소보다 많이 심할 때</li><li>🚨 소변·대변이 어렵거나, 엉덩이 사이 감각이 둔하거나, 다리 힘이 갑자기 빠지면 바로 응급실에 가세요</li></ul></div>
+ <p class="v2-app-foot">AIDX 가정운동 · 체크 기록은 이 휴대폰에만 저장돼요.</p></div>`;
+}
+function bindApp(root,data,store,rerender){
+ root.addEventListener('click',e=>{
+  const sp=e.target.closest('[data-v2speak]');if(sp){const it=data.items.find(x=>x.id===sp.dataset.v2speak);if(it)speak(it,sp);return}
+  const dy=e.target.closest('[data-v2day]');if(dy){store.day=+dy.dataset.v2day;rerender();return}
+  const ck=e.target.closest('button[data-v2check]');if(ck){const [id,di]=ck.dataset.v2check.split('|');toggle(id,+di);return}
+ });
+ root.addEventListener('change',e=>{const ck=e.target.closest('input[data-v2check]');if(ck){const [id,di]=ck.dataset.v2check.split('|');toggle(id,+di,ck.checked)}});
+ function toggle(id,di,val){const it=data.items.find(x=>x.id===id);if(!it)return;const w=[...(store.get(it)||[false,false,false,false,false])];w[di]=val==null?!w[di]:val;store.set(it,w);rerender();
+  if(w[di]&&navigator.vibrate)try{navigator.vibrate(30)}catch(_){}}
+}
+/* 휴대폰에서 QR로 열었을 때 */
+function bootPhone(){
+ const data=decode(location.hash);if(!data)return false;
+ document.documentElement.classList.add('v2-homeapp-html');document.body.classList.add('v2-homeapp');
+ const key='aidxHomeApp:'+data.key;let st={};try{st=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(_){}
+ const wk=data.weekStart||mondayOf(new Date()).toISOString().slice(0,10);
+ if(st.week!==wk){st={week:wk,w:{}}}
+ const store={day:null,get:it=>st.w[it.k+':'+it.id],set:(it,w)=>{st.w[it.k+':'+it.id]=w;try{localStorage.setItem(key,JSON.stringify(st))}catch(_){}}};
+ let root=document.getElementById('v2HomeApp');if(!root){root=document.createElement('div');root.id='v2HomeApp';document.body.appendChild(root)}
+ const render=()=>{root.innerHTML=appHTML(data,store)};render();bindApp(root,data,store,render);
+ document.title='가정운동 · AIDX';
+ return true;
+}
+/* 치료사 화면: 미리보기·가정통신문이 같은 주간 체크를 공유 */
+function therapistStore(){const V=()=>window.aidxV2Core.V();return{day:V().home.day??null,get:it=>V().week[it.id],set:(it,w)=>{V().week[it.id]=w;window.aidxV2Core.persist()}}}
+
+/* ④ 탭에 붙는 카드 */
+function cardsHTML(){
+ const C=window.aidxV2Core,v=C.V(),its=items();
+ let url='',qr='';try{url=appURL();qr=window.aidxQR.svg(url,{label:'가정운동 웹앱 QR 코드'})}catch(e){qr='<p class="iv-note">QR 생성 실패: '+H(e.message)+'</p>'}
+ const local=!/^https?:$/.test(location.protocol);
+ const ws=v.home.weekStart||'';
+ return `<div id="v2HomeCards" class="v2-homewrap"><div class="card v2-homecard"><h2>📱 가정운동 웹앱 · QR 코드</h2>
+ <p class="hint">환자가 휴대폰 카메라로 QR을 찍으면 아래 미리보기와 같은 '가정운동 앱' 화면이 바로 열립니다. 운동 그림이 움직이고, 🔊 버튼을 누르면 쉬운 말로 설명을 읽어 줍니다. 월~금 체크는 환자 휴대폰에 저장됩니다.</p>
+ ${its.length?'':'<div class="iv-alert yellow">위 가정운동 표에 운동을 먼저 추가하세요. ([③의 운동 중재에서 가져오기]도 가능)</div>'}
+ <div class="v2-home-grid">
+  <div class="v2-qrbox">${qr}<div class="v2-qr-opts"><label class="iv-chips"><label><input type="checkbox" data-v2home="withName" ${v.home.withName?'checked':''}>환자 이름(성 제외) 넣기</label></label>
+  <label class="iv-f"><span>주간 시작일(월요일)</span><input type="date" data-v2home="weekStart" value="${H(ws)}"></label>
+  <div class="iv-row"><button type="button" class="iv-mini" data-v2act="copyHomeURL">링크 복사</button><a class="iv-mini" href="${H(url)}" target="_blank" rel="noopener">새 창에서 열기</a><button type="button" class="iv-mini" data-v2act="saveQR">QR 이미지 저장</button></div>
+  <p class="iv-note">QR에는 운동 종류·횟수·빈도만 담기며 진단·평가 기록은 들어가지 않습니다.${local?' 지금은 내려받은 파일로 열어서, QR은 공개 주소('+H(PUBLIC_URL)+') 기준으로 만들었습니다.':''}</p></div></div>
+  <div class="v2-phone"><div class="v2-phone-notch"></div><div class="v2-phone-screen" id="v2PhonePreview"></div></div>
+ </div></div>
+ <div class="card v2-letter-card" id="v2Letter">${letterHTML(true)}</div></div>`;
+}
+function letterHTML(interactive){
+ const C=window.aidxV2Core,v=C.V(),its=items();const nm=C.K('b.name');const iv=window.aidxBridge.IV;
+ const caution=String(iv.edu.f?.caution||'').trim();
+ let qrImg='';try{qrImg=interactive?window.aidxQR.svg(appURL(),{cls:'v2-letter-qr'}):`<img class="v2-letter-qr" alt="가정운동 앱 QR" src="${window.aidxQR.pngDataURL(appURL(),6)}">`}catch(_){}
+ const store=therapistStore();
+ return `<div class="v2-letter">
+ <div class="v2-letter-top"><span class="v2-letter-badge">가정통신문</span><span>청암대학교 물리치료 · AIDX</span><span>${H(C.today())}</span></div>
+ <h2 class="v2-letter-title">🏠 우리 집 운동 안내</h2>
+ <p class="v2-letter-greet">${nm?H(nm)+' 님과 가족분들께':'환자분과 가족분들께'}<br>안녕하세요. 집에서도 꾸준히 운동할 수 있도록 이번 주 운동을 안내해 드립니다. 하루 운동을 마치면 아래 표의 요일 칸에 ✓ 표시를 해 주세요. 다음 방문 때 함께 확인하겠습니다.</p>
+ <table class="v2-letter-table"><thead><tr><th>운동</th><th>횟수 · 하는 때</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>
+ ${its.length?its.map(it=>{const w=store.get(it)||[];return `<tr><td><div class="v2-letter-ex">${interactive?`<span class="v2-letter-fig">${figSVG(it.k,3.6)}</span>`:''}<b>${H(it.title)}</b></div><small>${H(it.steps.join(' '))}</small></td><td>${H(plain(it.reps))}<br><small>${H(plain(it.freq))}</small></td>${DAYS.map((d,di)=>`<td class="v2-letter-ck">${interactive?`<label><input type="checkbox" data-v2wk="${H(it.id)}|${di}" ${w[di]?'checked':''}><span></span></label>`:(w[di]?'☑':'☐')}</td>`).join('')}</tr>`}).join(''):`<tr><td colspan="7">가정운동 표에 운동을 추가하면 여기에 표시됩니다.</td></tr>`}
+ </tbody></table>
+ <div class="v2-letter-foot"><div class="v2-letter-safe"><b>꼭 지켜 주세요</b><ul><li>아프게 참으면서 하지 않아요.</li><li>저림이 발끝 쪽으로 더 퍼지면 그 운동을 멈추고 알려 주세요.</li><li>🚨 소변·대변이 어렵거나 엉덩이 사이 감각이 둔해지거나 다리 힘이 갑자기 빠지면 바로 응급실에 가세요.</li></ul>${caution?`<p class="v2-letter-note">${H(plain(caution)).replace(/\n/g,'<br>')}</p>`:''}</div>
+ <div class="v2-letter-qrwrap">${qrImg}<small>휴대폰 카메라로 찍으면<br>움직이는 운동 그림과 음성 안내가 나와요</small></div></div>
+ <div class="v2-letter-sign"><span>담당 물리치료사 ____________</span><span>보호자 확인 ____________</span></div>
+ ${interactive?'<div class="iv-row" style="justify-content:flex-end"><button type="button" class="btn primary" data-v2act="printLetter">가정통신문 인쇄</button></div>':''}
+ </div>`;
+}
+function renderPreview(){
+ const host=document.getElementById('v2PhonePreview');if(!host)return;
+ const data={name:'',weekStart:window.aidxV2Core.V().home.weekStart||'',items:items()};
+ if(window.aidxV2Core.V().home.withName){const nm=window.aidxV2Core.K('b.name');if(nm)data.name=nm.length>=3?nm.slice(1):nm}
+ const st=therapistStore();
+ const render=()=>{const C=window.aidxV2Core;const v=C.V();st.day=v.home.day??null;host.innerHTML=appHTML(data,st);};
+ if(!host._bound){host._bound=true;bindApp(host,{get items(){return items()}},{get day(){return window.aidxV2Core.V().home.day??null},set day(x){window.aidxV2Core.V().home.day=x;window.aidxV2Core.persist()},get:it=>st.get(it),set:(it,w)=>{st.set(it,w);refreshLetter()}},()=>renderPreview())}
+ render();
+}
+function refreshLetter(){const el=document.getElementById('v2Letter');if(el)el.innerHTML=letterHTML(true)}
+function printLetter(){
+ const w=window.open('','_blank');if(!w){alert('팝업이 차단되었습니다. 팝업을 허용해 주세요.');return}
+ const css=document.getElementById('aidx-v2-style')?.textContent||'';
+ w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>가정통신문</title><style>${css}@page{size:A4;margin:12mm}body{margin:0;font:13px/1.6 'Pretendard Variable',system-ui,'Noto Sans KR',sans-serif;color:#1E293B}.v2-letter{box-shadow:none;border:0}</style></head><body>${letterHTML(false)}<scr`+`ipt>setTimeout(function(){window.print()},400)</scr`+`ipt></body></html>`);w.document.close();
+}
+function openOverlay(){
+ const data={name:'',weekStart:window.aidxV2Core.V().home.weekStart||'',items:items()};
+ const ov=document.createElement('div');ov.className='v2-modal-back';ov.innerHTML='<div class="v2-phone v2-phone-float"><button type="button" class="v2-close" aria-label="닫기">✕</button><div class="v2-phone-notch"></div><div class="v2-phone-screen"></div></div>';
+ document.body.appendChild(ov);const scr=ov.querySelector('.v2-phone-screen');const st=therapistStore();
+ const render=()=>{scr.innerHTML=appHTML(data,st)};render();bindApp(scr,data,{get day(){return st.day},set day(x){st.day=x},get:st.get,set:(it,w)=>{st.set(it,w);refreshLetter()}},render);
+ ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.v2-close')){window.speechSynthesis&&speechSynthesis.cancel();ov.remove()}});
+}
+window.aidxV2Home={items,TPL,tplKey,figSVG,speak,appURL,payload,decode,cardsHTML,letterHTML,renderPreview,refreshLetter,printLetter,openOverlay,bootPhone,appHTML,b64u,unb64u};
+})();
+
+/* ---------- 2. 결과지표 판정 · 설문도구 · 리포트 그래프 · 마무리 설문 ---------- */
+(function(){
+'use strict';
+const C=()=>window.aidxV2Core,Bg=()=>window.aidxBridge;
+const H=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const m=String(v??'').replace(',','.').match(/-?\d+(?:\.\d+)?/);return m?parseFloat(m[0]):null};
+
+/* ===== 8-1-1 결과지표 판정 기준·판단근거 ===== */
+function judgeHTML(){
+ const rows=Bg().IND.map(d=>C().judge(d));
+ const counts={good:0,mid:0,flat:0,bad:0,na:0};rows.forEach(r=>counts[r.cls]++);
+ return `<div class="card v2-judge" id="v2Judge"><h2>8-1-1 결과지표 판정 기준 · 판단근거 <button type="button" class="iv-mini" data-v2act="qtools" style="margin-left:6px">📝 설문도구로 측정값 입력</button></h2>
+ <p class="hint">점수만 보여 주지 않고, 어떤 기준으로 어떻게 판정했는지와 그 근거를 함께 표시합니다. 가장 최근 추적값(종료값이 있으면 종료, 없으면 중간)을 초기값과 비교합니다. 값을 바꾸면 바로 다시 판정합니다.</p>
+ <div class="v2-judge-sum">${[['good','의미 있는 개선·향상'],['mid','개선(기준 미만)'],['flat','변화 없음'],['bad','악화·저하'],['na','판정 불가']].map(([k,l])=>`<span class="v2-jchip ${k}"><b>${counts[k]}</b>${l}</span>`).join('')}</div>
+ <div class="table-wrap iv-table"><table class="v2-judge-t"><thead><tr><th style="width:17%">지표</th><th style="width:9%">비교</th><th style="width:13%">판정 등급</th><th style="width:27%">판정 기준(해석 기준)</th><th>판단근거</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td><b>${H(Bg().indName(r.d))}</b><div class="iv-note">${r.d.dir<0?'낮을수록 좋음':'높을수록 좋음'} · ${H(r.d.unit)}</div></td><td>${H(r.when)}</td><td><span class="v2-grade ${r.cls}">${H(r.grade)}</span>${r.goalMet?'<div><span class="v2-grade good sm">목표 달성</span></div>':''}</td><td>${H(r.cr.rule)}<div class="iv-note">출처: ${H(r.cr.src)}</div></td><td>${H(r.basis)}</td></tr>`).join('')}
+ </tbody></table></div>
+ <p class="iv-note">등급 정의 — 의미 있는 개선: 변화량이 판정 기준(MCID 또는 팀 기준) 이상 · 개선(기준 미만): 좋아졌지만 기준에 못 미침 · 변화 없음 · 악화 · 판정 불가: 초기값이나 추적값이 없음. 팀 교육용 기준은 확립된 MCID가 없는 지표에 한해 사용하며 출처 칸에 표시했습니다.</p></div>`;
+}
+
+/* ===== SVG 차트 ===== */
+const THEMES={navy:['#173B63','#2468A2','#008C95','#8FB3D9','#C0392B','#7A5AA6'],teal:['#00727A','#26A69A','#80CBC4','#2468A2','#F4A261','#6D597A'],pastel:['#7FA7D9','#F2A7B8','#9ED9C8','#F7C873','#B9A6E8','#F49C8B'],mono:['#1E293B','#475569','#94A3B8','#CBD5E1','#64748B','#0F172A']};
+function axisY(x0,y0,h,max,steps=5,unit=''){let s='';for(let i=0;i<=steps;i++){const v=max*i/steps,y=y0-h*i/steps;s+=`<line x1="${x0}" x2="${x0+4}" y1="${y}" y2="${y}" class="v2c-tick"/><line x1="${x0}" x2="100%" y1="${y}" y2="${y}" class="v2c-grid"/><text x="${x0-6}" y="${y+4}" text-anchor="end" class="v2c-ax">${Math.round(v*10)/10}${unit}</text>`}return s}
+function legend(series,colors,x,y){return series.map((s,i)=>`<g transform="translate(${x+i*118},${y})"><rect width="12" height="12" rx="3" fill="${colors[i%colors.length]}"/><text x="17" y="11" class="v2c-lg">${H(s.name)}</text></g>`).join('')}
+function wrapLabel(t,n=8){t=String(t);if(t.includes('\n'))return t.split('\n').slice(0,2);const out=[];while(t.length>n&&out.length<2){out.push(t.slice(0,n));t=t.slice(n)}out.push(t.length>n?t.slice(0,n-1)+'…':t);return out}
+function barChart(o){
+ const W=o.w||720,Hh=o.h||300,L=52,R=14,T=o.legend?34:16,Bm=52,cw=W-L-R,ch=Hh-T-Bm;
+ const max=o.max||Math.max(1,...o.series.flatMap(s=>s.values.filter(v=>v!=null)))*1.12;
+ const n=o.cats.length,gw=cw/Math.max(1,n),bw=Math.min(34,(gw-12)/Math.max(1,o.series.length));
+ let bars='';o.cats.forEach((c,ci)=>{o.series.forEach((s,si)=>{const v=s.values[ci];if(v==null)return;const h=ch*Math.min(v,max)/max;const x=L+gw*ci+(gw-bw*o.series.length)/2+si*bw;const y=T+ch-h;
+  bars+=`<rect x="${x+1}" y="${y}" width="${bw-2}" height="${h}" rx="4" fill="${o.colors[si%o.colors.length]}" class="v2c-bar" style="--i:${ci*o.series.length+si}"><title>${H(c)} · ${H(s.name)}: ${v}${o.unit||''}</title></rect>`;
+  if(o.values)bars+=`<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" class="v2c-val${bw<22?' sm':''}" ${bw<22?'style="font-size:8px"':''}>${v}</text>`})});
+ const labels=o.cats.map((c,ci)=>`<text x="${L+gw*ci+gw/2}" y="${T+ch+16}" text-anchor="middle" class="v2c-ax">${wrapLabel(c).map((l,i)=>`<tspan x="${L+gw*ci+gw/2}" dy="${i?13:0}">${H(l)}</tspan>`).join('')}</text>`).join('');
+ return `<svg viewBox="0 0 ${W} ${Hh}" class="v2-chart" role="img" aria-label="${H(o.title||'막대그래프')}">${o.legend?legend(o.series,o.colors,L,6):''}${axisY(L,T+ch,ch,max,5,o.unit||'')}<line x1="${L}" x2="${W-R}" y1="${T+ch}" y2="${T+ch}" class="v2c-base"/>${bars}${labels}</svg>`;
+}
+function hbarChart(o){
+ const W=o.w||720,rowH=30,L=170,R=60,T=o.legend?34:10,n=o.cats.length,Hh=T+n*rowH*Math.max(1,o.series.length*.75)+20,cw=W-L-R;
+ const max=o.max||Math.max(1,...o.series.flatMap(s=>s.values.filter(v=>v!=null)))*1.08;const gh=(Hh-T-20)/Math.max(1,n),bh=Math.min(16,(gh-8)/o.series.length);
+ let s='';o.cats.forEach((c,ci)=>{s+=`<text x="${L-8}" y="${T+gh*ci+gh/2+4}" text-anchor="end" class="v2c-ax">${H(String(c).length>16?String(c).slice(0,15)+'…':c)}</text>`;
+  o.series.forEach((se,si)=>{const v=se.values[ci];if(v==null)return;const w=cw*Math.min(v,max)/max;const y=T+gh*ci+(gh-bh*o.series.length)/2+si*bh;s+=`<rect x="${L}" y="${y}" width="${w}" height="${bh-2}" rx="4" fill="${o.colors[si%o.colors.length]}" class="v2c-hbar" style="--i:${ci}"><title>${H(c)} · ${H(se.name)}: ${v}${o.unit||''}</title></rect>`;if(o.values)s+=`<text x="${L+w+5}" y="${y+bh-4}" class="v2c-val">${v}${o.unit||''}</text>`})});
+ return `<svg viewBox="0 0 ${W} ${Hh}" class="v2-chart" role="img" aria-label="${H(o.title||'가로 막대그래프')}">${o.legend?legend(o.series,o.colors,L,6):''}<line x1="${L}" x2="${L}" y1="${T}" y2="${Hh-14}" class="v2c-base"/>${s}</svg>`;
+}
+function lineChart(o){
+ const W=o.w||720,Hh=o.h||300,L=52,R=20,T=o.legend?34:16,Bm=52,cw=W-L-R,ch=Hh-T-Bm;
+ const vals=o.series.flatMap(s=>s.values.filter(v=>v!=null));const max=o.max||Math.max(1,...vals)*1.12;const min=o.min??0;
+ const n=o.cats.length,step=n>1?cw/(n-1):0;const X=i=>L+(n>1?step*i:cw/2),Y=v=>T+ch-ch*(Math.min(v,max)-min)/(max-min||1);
+ let s='';o.series.forEach((se,si)=>{const pts=se.values.map((v,i)=>v==null?null:[X(i),Y(v)]);let d='';let pen=false;pts.forEach(p=>{if(!p){pen=false;return}d+=(pen?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)+' ';pen=true});
+  const col=o.colors[si%o.colors.length];s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" class="v2c-line" ${se.dash?'stroke-dasharray="6 5"':''}/>`;
+  pts.forEach((p,i)=>{if(!p)return;s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${col}" stroke-width="2.5" class="v2c-dot"><title>${H(o.cats[i])} · ${H(se.name)}: ${se.values[i]}${o.unit||''}</title></circle>`;if(o.values)s+=`<text x="${p[0]}" y="${p[1]-9}" text-anchor="middle" class="v2c-val">${se.values[i]}</text>`})});
+ const labels=o.cats.map((c,i)=>`<text x="${X(i)}" y="${T+ch+16}" text-anchor="middle" class="v2c-ax">${wrapLabel(c,9).map((l,k)=>`<tspan x="${X(i)}" dy="${k?13:0}">${H(l)}</tspan>`).join('')}</text>`).join('');
+ return `<svg viewBox="0 0 ${W} ${Hh}" class="v2-chart" role="img" aria-label="${H(o.title||'꺾은선그래프')}">${o.legend?legend(o.series,o.colors,L,6):''}${axisY(L,T+ch,ch,max,5,o.unit||'')}<line x1="${L}" x2="${W-R}" y1="${T+ch}" y2="${T+ch}" class="v2c-base"/>${s}${labels}</svg>`;
+}
+function radarChart(o){
+ const W=o.w||720,Hh=o.h||420,cx=W/2,cy=Hh/2+(o.legend?12:0),r=Math.min(W,Hh)/2-70,n=o.cats.length;if(n<3)return '<p class="iv-note">방사형 그래프는 지표가 3개 이상일 때 그릴 수 있습니다.</p>';
+ const pt=(i,v)=>{const a=-Math.PI/2+2*Math.PI*i/n;return [cx+Math.cos(a)*r*v/100,cy+Math.sin(a)*r*v/100]};
+ let g='';[20,40,60,80,100].forEach(l=>{g+=`<polygon points="${o.cats.map((_,i)=>pt(i,l).join(',')).join(' ')}" class="v2c-web"/>`;g+=`<text x="${cx+3}" y="${cy-r*l/100+11}" class="v2c-ax sm">${l}</text>`});
+ o.cats.forEach((c,i)=>{const [x,y]=pt(i,100),[lx,ly]=pt(i,118);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" class="v2c-grid"/><text x="${lx}" y="${ly+4}" text-anchor="${Math.abs(lx-cx)<8?'middle':lx<cx?'end':'start'}" class="v2c-ax">${H(String(c).length>14?String(c).slice(0,13)+'…':c)}</text>`});
+ o.series.forEach((s,si)=>{const col=o.colors[si%o.colors.length];const pts=s.values.map((v,i)=>pt(i,v??0));g+=`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col}" fill-opacity=".16" stroke="${col}" stroke-width="2.5" class="v2c-area"/>`;pts.forEach((p,i)=>{g+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${col}"><title>${H(o.cats[i])} · ${H(s.name)}: ${s.values[i]??'미측정'}</title></circle>`;if(o.values&&s.values[i]!=null)g+=`<text x="${p[0]}" y="${p[1]-7}" text-anchor="middle" class="v2c-val sm">${s.values[i]}</text>`})});
+ return `<svg viewBox="0 0 ${W} ${Hh}" class="v2-chart" role="img" aria-label="${H(o.title||'방사형 그래프')}">${o.legend?legend(o.series,o.colors,20,6):''}${g}</svg>`;
+}
+function draw(type,o){return type==='line'?lineChart(o):type==='radar'?radarChart(o):type==='hbar'?hbarChart(o):barChart(o)}
+
+/* ===== 8-6 결과 리포트 그래프 ===== */
+const PTS=[['I','초기'],['mid','중간(4주)'],['end','종료(8주)'],['goal','장기 목표']];
+function rset(){const r=C().V().report;const d={type:'bar',metric:'score',points:['I','mid','end'],inds:null,labels:{},title:'결과 리포트 — 회복 점수 변화',theme:'navy',values:true,legend:true,trendInd:'',goalType:'hbar'};for(const k in d)if(r[k]===undefined)r[k]=d[k];return r}
+function indList(){return Bg().IND}
+const SHORT={painNow:'통증(현재)',painMax:'통증(최대)',lbpq:'요통 설문',flex:'허리 굽힘',slrR:'우측 SLR',mmtTA:'앞정강근',mmtEHL:'긴엄지폄근',mmtGM:'중간볼기근',sit:'앉기 시간',psfs1:'PSFS 1',psfs2:'PSFS 2',psfs3:'PSFS 3'};
+function labelOf(d){const r=rset();return (r.labels[d.id]||'').trim()||SHORT[d.id]||Bg().indName(d)}
+function seriesFor(r){
+ const inds=indList().filter(d=>!r.inds||r.inds.includes(d.id));
+ const rows=inds.map(d=>({d,c:Bg().calcRow(d)}));
+ const pick=(c,k)=>k==='I'?c.I:k==='mid'?c.mid:k==='end'?c.end:c.ltg;
+ const series=PTS.filter(([k])=>r.points.includes(k)).map(([k,l])=>({name:l,values:rows.map(({d,c})=>{const v=pick(c,k);return v==null?null:(r.metric==='score'?C().scoreOf(d,v):v)})}));
+ return{rows,series,cats:rows.map(x=>labelOf(x.d))};
+}
+function mainChart(r){
+ const colors=THEMES[r.theme]||THEMES.navy;const {rows,series,cats}=seriesFor(r);
+ if(!rows.length)return '<div class="iv-empty">표시할 지표를 하나 이상 고르세요.</div>';
+ if(!series.some(s=>s.values.some(v=>v!=null)))return '<div class="iv-empty">아직 측정값이 없습니다. 8-1 표나 설문도구로 값을 입력하면 그래프가 그려집니다.</div>';
+ if(r.metric==='score'||r.type==='radar')return draw(r.type,{cats,series:r.type==='radar'?series.map(s=>({...s,values:s.values.map((v,i)=>r.metric==='score'?v:C().scoreOf(rows[i].d,v))})):series,colors,max:100,unit:r.type==='radar'?'':'',values:r.values,legend:r.legend,title:r.title});
+ // 원래 단위: 지표마다 단위가 달라 작은 그래프 여러 개로 그림
+ return `<div class="v2-multi">${rows.map(({d},i)=>{const s=series.map(x=>({name:x.name,values:[x.values[i]]}));if(!s.some(x=>x.values[0]!=null))return '';const isLine=r.type==='line';
+  const o={cats:isLine?s.map(x=>x.name):[labelOf(d)],series:isLine?[{name:labelOf(d),values:s.map(x=>x.values[0])}]:s,colors,unit:d.unit==='/10'||d.unit==='/75'?'':d.unit,values:r.values,legend:!isLine&&r.legend,w:340,h:220,max:NORM_MAX(d)};
+  return `<figure><figcaption>${H(labelOf(d))} <small>(${H(d.unit)})</small></figcaption>${isLine?lineChart(o):r.type==='hbar'?hbarChart(o):barChart(o)}</figure>`}).join('')}</div>`;
+}
+function NORM_MAX(d){const n=C().NORM[d.id];if(!n)return undefined;if(d.id==='sit')return undefined;return n.max}
+function trendChart(r){
+ const iv=Bg().IV,ss=iv.sessions;const colors=THEMES[r.theme]||THEMES.navy;
+ if(!ss.length)return '<div class="iv-empty">회기 기록이 없어 내원일별 추이를 그릴 수 없습니다.</div>';
+ const md=d=>String(d||'').slice(5).replace('-','/');const cats=[`초기\n${md(Bg().S('b.date'))||'평가일'}`,...ss.map(s=>`${s.no}회\n${md(s.date)}`)];
+ const init=num(Bg().S('pain.now'));
+ const pain=lineChart({cats,series:[{name:'중재 전 통증',values:[init,...ss.map(s=>num(s.prePain))]},{name:'중재 후 통증',values:[null,...ss.map(s=>num(s.postPain))],dash:true}],colors,max:10,values:r.values,legend:true,title:'내원일별 통증 추이'});
+ let extra='';const d=r.trendInd&&C().indById(r.trendInd);
+ if(d){const c=Bg().calcRow(d);const vals=[c.I,...ss.map(s=>num(s.meas?.[d.id]))];extra=`<figure><figcaption>${H(labelOf(d))} 내원일별 추이 <small>(${H(d.unit)})</small></figcaption>${lineChart({cats,series:[{name:labelOf(d),values:vals}],colors:[colors[2],colors[0]],values:r.values,legend:false,max:NORM_MAX(d)})}</figure>`}
+ return `<figure><figcaption>내원일(회기)별 통증 추이 <small>0~10점 · 낮을수록 좋음</small></figcaption>${pain}</figure>${extra}`;
+}
+function goalChart(r){
+ const colors=THEMES[r.theme]||THEMES.navy;const rows=indList().map(d=>({d,c:Bg().calcRow(d)})).filter(x=>x.c.aNow!=null);
+ if(!rows.length)return '<div class="iv-empty">목표와 추적값이 모두 있는 지표가 없어 달성률을 계산할 수 없습니다.</div>';
+ return draw(r.goalType==='bar'?'bar':'hbar',{cats:rows.map(x=>labelOf(x.d)),series:[{name:'목표 달성률',values:rows.map(x=>Math.max(-50,Math.min(150,Math.round(x.c.aNow))))}],colors:[colors[2]],unit:'%',max:Math.max(100,...rows.map(x=>Math.round(x.c.aNow))),values:true,legend:false});
+}
+function reportHTML(){
+ const r=rset();const inds=indList();
+ return `<div class="card v2-report" id="v2Report"><h2>8-6 결과 리포트 그래프 <span class="iv-badge info">형식 직접 선택·편집</span></h2>
+ <p class="hint">최종 결과 리포트 전체를 그래프로 보여 줍니다. 그래프 형식·지표·시점·이름·색을 바꾸면 바로 다시 그려지고, 설정은 저장됩니다. '회복 점수'는 서로 다른 단위를 0~100(높을수록 좋음)으로 바꾼 값입니다.</p>
+ <div class="v2-rep-ctrl">
+  <label class="iv-f"><span>그래프 형식</span><select data-v2rep="type">${[['bar','막대그래프'],['line','꺾은선그래프'],['radar','방사형 그래프'],['hbar','가로 막대그래프']].map(([v,l])=>`<option value="${v}" ${r.type===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="iv-f"><span>값 표시 방식</span><select data-v2rep="metric"><option value="score" ${r.metric==='score'?'selected':''}>회복 점수(0~100)</option><option value="raw" ${r.metric==='raw'?'selected':''}>원래 단위(지표별 그래프)</option></select></label>
+  <label class="iv-f"><span>색상</span><select data-v2rep="theme">${[['navy','병원 네이비'],['teal','청록'],['pastel','파스텔'],['mono','흑백(인쇄용)']].map(([v,l])=>`<option value="${v}" ${r.theme===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="iv-f v2-wide"><span>그래프 제목</span><input data-v2rep="title" value="${H(r.title)}"></label>
+  <div class="iv-f v2-wide"><span>비교 시점</span><div class="iv-chips">${PTS.map(([k,l])=>`<label><input type="checkbox" data-v2rep-pt="${k}" ${r.points.includes(k)?'checked':''}>${l}</label>`).join('')}<label><input type="checkbox" data-v2rep="values" ${r.values?'checked':''}>값 표시</label><label><input type="checkbox" data-v2rep="legend" ${r.legend?'checked':''}>범례</label></div></div>
+ </div>
+ <details class="v2-rep-edit"><summary>표시할 지표 · 그래프 속 이름 편집</summary><div class="v2-rep-inds">${inds.map(d=>`<div><label class="iv-chips"><label><input type="checkbox" data-v2rep-ind="${d.id}" ${!r.inds||r.inds.includes(d.id)?'checked':''}>표시</label></label><input data-v2rep-label="${d.id}" value="${H(r.labels[d.id]||'')}" placeholder="${H(Bg().indName(d))}"></div>`).join('')}</div><div class="iv-row"><button type="button" class="iv-mini" data-v2act="repReset">기본 설정으로</button></div></details>
+ <div class="v2-rep-out" id="v2RepOut">${reportCharts()}</div>
+ <div class="iv-row"><button type="button" class="btn" data-v2act="repPNG">그래프 이미지(PNG) 저장</button><button type="button" class="btn primary" data-v2act="repPrint">그래프 리포트 인쇄</button></div></div>`;
+}
+function reportCharts(){
+ const r=rset();
+ return `<h3 class="v2-rep-title">${H(r.title)}</h3><div class="v2-rep-main">${mainChart(r)}</div>
+ <div class="v2-rep-two"><div><h4>내원일별 추이 <select data-v2rep="trendInd" aria-label="추가 지표"><option value="">통증만</option>${indList().filter(d=>d.id!=='painNow').map(d=>`<option value="${d.id}" ${r.trendInd===d.id?'selected':''}>+ ${H(labelOf(d))}</option>`).join('')}</select></h4>${trendChart(r)}</div>
+ <div><h4>목표 달성률 <select data-v2rep="goalType" aria-label="달성률 그래프 형식"><option value="hbar" ${r.goalType==='hbar'?'selected':''}>가로 막대</option><option value="bar" ${r.goalType==='bar'?'selected':''}>세로 막대</option></select></h4>${goalChart(r)}</div></div>`;
+}
+function refreshReport(){const o=document.getElementById('v2RepOut');if(o)o.innerHTML=reportCharts()}
+async function svgToPng(svgEl,scale=2){
+ const s=new XMLSerializer().serializeToString(svgEl);const css=`<style>${document.getElementById('aidx-v2-style')?.textContent.match(/\/\*chart\*\/[\s\S]*?\/\*endchart\*\//)?.[0]||''}</style>`;
+ const svg=s.replace(/^<svg([^>]*)>/,(m,a)=>`<svg${a.includes('xmlns=')?a:a+' xmlns="http://www.w3.org/2000/svg"'}>${css}`);
+ const vb=svgEl.viewBox.baseVal;const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+ const c=document.createElement('canvas');c.width=vb.width*scale;c.height=vb.height*scale;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c;
+}
+async function savePNG(){
+ const svgs=[...document.querySelectorAll('#v2RepOut svg.v2-chart')];if(!svgs.length){alert('저장할 그래프가 없습니다.');return}
+ const canv=[];for(const s of svgs)canv.push(await svgToPng(s));
+ const W=Math.max(...canv.map(c=>c.width)),Ht=canv.reduce((a,c)=>a+c.height+30,40);const out=document.createElement('canvas');out.width=W;out.height=Ht;const g=out.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,Ht);g.fillStyle='#173B63';g.font='bold 30px sans-serif';g.fillText(rset().title,20,34);
+ let y=50;canv.forEach(c=>{g.drawImage(c,0,y);y+=c.height+30});
+ const a=document.createElement('a');a.download='AIDX-결과리포트-그래프.png';a.href=out.toDataURL('image/png');a.click();
+}
+function printReport(){
+ const w=window.open('','_blank');if(!w){alert('팝업이 차단되었습니다. 팝업을 허용해 주세요.');return}
+ const css=document.getElementById('aidx-v2-style')?.textContent||'';const nm=Bg().S('b.name');
+ const judge=document.getElementById('v2Judge')?.outerHTML||'';const out=document.getElementById('v2RepOut')?.innerHTML||'';const sv=surveySummaryHTML(true);
+ w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>결과 리포트</title><style>${css}@page{size:A4;margin:12mm}body{font:12px/1.55 system-ui,'Noto Sans KR',sans-serif;color:#1E293B;margin:0}select,button{display:none!important}.card{border:1px solid #DCE3EB;border-radius:10px;padding:12px;margin:0 0 12px;break-inside:avoid}table{border-collapse:collapse;width:100%}th,td{border:1px solid #DCE3EB;padding:5px;vertical-align:top;text-align:left}figure{break-inside:avoid;margin:0 0 10px}</style></head><body><h1 style="font-size:18px;margin:0 0 4px">결과 리포트 ${nm?'· '+H(nm):''}</h1><p style="color:#64748B;margin:0 0 12px">${H(Bg().firstLine(Bg().S('b.dx'),90))} · 출력 ${H(new Date().toLocaleString('ko-KR'))}</p>${judge}<div class="card">${out}</div>${sv}<scr`+`ipt>setTimeout(function(){window.print()},450)</scr`+`ipt></body></html>`);w.document.close();
+}
+
+/* ===== 8-7 마무리 설문지 ===== */
+const GROC=['아주 많이 좋아졌어요','많이 좋아졌어요','조금 좋아졌어요','비슷해요','조금 나빠졌어요','많이 나빠졌어요','아주 많이 나빠졌어요'];
+const SQ=[['sat','치료에 전반적으로 만족하시나요?'],['explain','치료 설명이 이해하기 쉬웠나요?'],['home','집에서 한 운동이 도움이 되었나요?'],['app','운동 앱·가정통신문이 쓰기 편했나요?']];
+function stars(name,val){return `<span class="v2-stars" role="radiogroup" aria-label="${H(name)}">${[1,2,3,4,5].map(n=>`<label title="${n}점"><input type="radio" name="v2s-${name}" value="${n}" ${val==n?'checked':''} data-v2sv="${name}"><span>★</span></label>`).join('')}</span>`}
+function surveyHTML(){
+ const v=C().V();const dr=v.surveyDraft||(v.surveyDraft={});
+ return `<div class="card v2-survey" id="v2Survey"><h2>8-7 마무리 설문지 <span class="iv-badge">피드백</span></h2>
+ <p class="hint">치료를 마무리하며 환자(또는 보호자·사용자)가 남기는 의견입니다. 쉬운 말로 되어 있어 환자에게 화면을 보여 주거나 직접 누르게 해도 됩니다.</p>
+ <div class="v2-sv-grid">
+  <label class="iv-f"><span>작성하는 사람</span><select data-v2sf="who">${['환자','보호자','치료사·학생','기타'].map(x=>`<option ${dr.who===x?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label class="iv-f"><span>날짜</span><input type="date" data-v2sf="date" value="${H(dr.date||C().today())}"></label>
+ </div>
+ ${SQ.map(([k,t])=>`<div class="v2-sv-q"><span>${H(t)}</span>${stars(k,dr[k])}</div>`).join('')}
+ <div class="v2-sv-q col"><span>처음 치료를 시작할 때와 비교하면 지금은 어떤가요?</span><div class="v2-groc">${GROC.map((g,i)=>`<label class="g${i}"><input type="radio" name="v2groc" value="${i}" data-v2sf="groc" ${String(dr.groc)===String(i)?'checked':''}><span>${g}</span></label>`).join('')}</div></div>
+ <div class="v2-sv-q col"><span>다른 분께도 이 치료를 추천하시겠어요?</span><div class="v2-seg big">${['네','아마도','아니요'].map(x=>`<label><input type="radio" name="v2rec" value="${x}" data-v2sf="rec" ${dr.rec===x?'checked':''}><span>${x}</span></label>`).join('')}</div></div>
+ <div class="v2-sv-grid"><label class="iv-f"><span>좋았던 점</span><textarea data-v2sf="good">${H(dr.good||'')}</textarea></label><label class="iv-f"><span>바라는 점·아쉬운 점</span><textarea data-v2sf="wish">${H(dr.wish||'')}</textarea></label></div>
+ <div class="iv-row"><button type="button" class="btn primary" data-v2act="surveySubmit">설문 제출</button></div>
+ <div id="v2SurveyList">${surveySummaryHTML(false)}</div></div>`;
+}
+function surveySummaryHTML(print){
+ const list=C().V().survey;if(!list.length)return print?'':'<p class="iv-note">아직 제출된 설문이 없습니다.</p>';
+ const avg=k=>{const a=list.map(x=>Number(x[k])).filter(x=>x>0);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'-'};
+ return `<div class="${print?'card':''} v2-sv-sum"><h3>마무리 설문 결과 (${list.length}건)</h3><div class="v2-judge-sum">${SQ.map(([k,t])=>`<span class="v2-jchip good"><b>${avg(k)}</b>${H(t.replace(/\?$/,''))}</span>`).join('')}</div>
+ <div class="table-wrap iv-table"><table><thead><tr><th>날짜</th><th>작성</th>${SQ.map(([,t])=>`<th>${H(t.split(' ')[0])}…</th>`).join('')}<th>전반적 변화</th><th>추천</th><th>의견</th>${print?'':'<th></th>'}</tr></thead><tbody>${list.map((x,i)=>`<tr><td>${H(x.date)}</td><td>${H(x.who)}</td>${SQ.map(([k])=>`<td>${x[k]?'★'.repeat(x[k]):'-'}</td>`).join('')}<td>${x.groc!=null&&x.groc!==''?H(GROC[x.groc]):'-'}</td><td>${H(x.rec||'-')}</td><td>${x.good?'<b>좋았던 점</b> '+H(x.good)+'<br>':''}${x.wish?'<b>바라는 점</b> '+H(x.wish):''}</td>${print?'':`<td><button type="button" class="iv-mini" data-v2act="surveyDel" data-i="${i}">삭제</button></td>`}</tr>`).join('')}</tbody></table></div></div>`;
+}
+function submitSurvey(){
+ const v=C().V();const dr=v.surveyDraft||{};if(!SQ.some(([k])=>dr[k])&&dr.groc==null&&!dr.good&&!dr.wish){alert('한 가지 이상 응답해 주세요.');return}
+ v.survey.push({...dr,date:dr.date||C().today(),who:dr.who||'환자',at:new Date().toLocaleString('ko-KR')});v.surveyDraft={};C().persist();
+ const el=document.getElementById('v2Survey');if(el){el.outerHTML=surveyHTML();const n=document.getElementById('v2Survey');n.classList.add('v2-thanks')}
+ C().toast('설문을 제출했습니다. 소중한 의견 감사합니다!');
+}
+
+/* ===== 설문도구 창 ===== */
+const NRSK=[['now','현재 통증','pain.now','painNow'],['avg','평소 통증','pain.avg',null],['max','가장 심할 때','pain.max','painMax'],['min','가장 약할 때','pain.min',null]];
+function qtoolsHTML(tab){
+ const iv=Bg().IV,ss=iv.sessions;
+ const target=`<label class="iv-f"><span>결과를 반영할 곳</span><select id="v2qTarget"><option value="init">초기 평가(1~3단계)</option><option value="mid">8 결과 · 중간(4주)</option><option value="end">8 결과 · 종료(8주)</option>${ss.map((s,i)=>`<option value="s${i}">⑤ ${H(s.no)}회기 측정값 (${H(s.date||'')})</option>`).join('')}</select></label>`;
+ const tabs=[['nrs','통증 점수(NRS)'],['lbpq','요통 생활 설문(15문항)'],['psfs','활동 점수(PSFS)'],['groc','전반적 변화(GROC)']];
+ const lb=typeof LBPQ!=='undefined'?LBPQ:[];
+ const body={
+  nrs:`<p class="hint">0 = 통증 없음, 10 = 상상할 수 있는 가장 심한 통증. 숫자를 누르세요.</p>${NRSK.map(([k,l])=>`<div class="v2-q-row"><span>${l}</span><div class="v2-nrs">${Array.from({length:11},(_,n)=>`<label><input type="radio" name="v2nrs-${k}" value="${n}" data-v2q="nrs.${k}"><span>${n}</span></label>`).join('')}</div></div>`).join('')}`,
+  lbpq:`<p class="hint">앱의 '요통 증상·기능 설문(교육용, 75점)'과 같은 문항입니다. 각 문항에서 지난 며칠 동안의 상태에 가장 가까운 점수를 고르세요.</p>${lb.map((qq,i)=>`<div class="v2-q-row col"><span><b>${i+1}. ${H(qq[0])}</b><small>${H(qq[1])}</small></span><div class="v2-nrs six">${[0,1,2,3,4,5].map(n=>`<label><input type="radio" name="v2lb-${i}" value="${n}" data-v2q="lbpq.${i}"><span>${n}</span></label>`).join('')}</div></div>`).join('')}<p class="v2-q-total">합계 <b id="v2LbTotal">-</b> / 75</p>`,
+  psfs:`<p class="hint">환자가 통증 때문에 하기 어려운 활동 3가지를 고르고, 지금 얼마나 할 수 있는지 0(전혀 못 함)~10(아프기 전처럼 함)으로 표시합니다.</p>${[0,1,2].map(i=>`<div class="v2-q-row col"><input class="v2-q-act" data-v2q-act="${i}" value="${H(iv.outcome.psfs[i]||'')}" placeholder="활동 ${i+1} (예: 양말 신기)"><div class="v2-nrs">${Array.from({length:11},(_,n)=>`<label><input type="radio" name="v2ps-${i}" value="${n}" data-v2q="psfs.${i}"><span>${n}</span></label>`).join('')}</div></div>`).join('')}`,
+  groc:`<p class="hint">치료를 시작할 때와 비교해 전반적으로 얼마나 달라졌는지 환자가 고릅니다(전반적 변화 평가, Global Rating of Change).</p><div class="v2-groc">${GROC.map((g,i)=>`<label class="g${i}"><input type="radio" name="v2q-groc" value="${3-i}" data-v2q="groc"><span>${g}</span></label>`).join('')}</div>`
+ };
+ const hist=C().V().qtools.slice(-6).reverse();
+ return `<div class="v2-modal" role="dialog" aria-modal="true" aria-label="설문도구"><button type="button" class="v2-close" aria-label="닫기">✕</button><h2>📝 임상 설문도구</h2>
+ <div class="v2-q-tabs">${tabs.map(([k,l])=>`<button type="button" data-v2qtab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div>
+ <div class="v2-q-body">${body[tab]}</div>
+ <div class="v2-q-foot">${tab==='groc'?'<p class="iv-note">GROC는 설문 기록과 결과 리포트에만 남습니다.</p>':target}<button type="button" class="btn primary" data-v2qapply="${tab}">결과 반영</button></div>
+ ${hist.length?`<details class="v2-q-hist"><summary>최근 설문 기록 ${C().V().qtools.length}건</summary><ul>${hist.map(h=>`<li>${H(h.date)} · ${H(h.label)} → ${H(h.where)} · ${H(h.summary)}</li>`).join('')}</ul></details>`:''}</div>`;
+}
+function openQTools(tab='nrs'){
+ let ov=document.querySelector('.v2-modal-back.qtools');if(!ov){ov=document.createElement('div');ov.className='v2-modal-back qtools';document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.v2-close')){ov.remove();return}const t=e.target.closest('[data-v2qtab]');if(t){ov._tab=t.dataset.v2qtab;ov.innerHTML=qtoolsHTML(ov._tab);return}const a=e.target.closest('[data-v2qapply]');if(a)applyQ(ov,a.dataset.v2qapply)});
+  ov.addEventListener('change',()=>{const t=document.getElementById('v2LbTotal');if(t){const v=[...ov.querySelectorAll('[data-v2q^="lbpq."]:checked')];t.textContent=v.length+'문항 · '+v.reduce((a,x)=>a+Number(x.value),0)}});
+ }
+ ov._tab=tab;ov.innerHTML=qtoolsHTML(tab);
+}
+function applyQ(ov,tab){
+ const iv=Bg().IV,get=n=>{const e=ov.querySelector(`[data-v2q="${n}"]:checked`);return e?Number(e.value):null};
+ const tsel=ov.querySelector('#v2qTarget');const t=tsel?tsel.value:'none';const where=tsel?tsel.options[tsel.selectedIndex].text:'설문 기록';
+ const setRow=(id,v)=>{if(v==null)return;if(t==='mid'||t==='end'){const r=Bg().orow(id);r[t]=String(v);r[t+'Src']='설문도구 '+C().today()}else if(t[0]==='s'){const s=iv.sessions[+t.slice(1)];if(s){s.meas=s.meas||{};s.meas[id]=String(v)}}};
+ const setK=(k,v)=>{const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`);if(!e)return false;e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true};
+ const clickNRS=(k,v)=>{const b=document.querySelector(`[data-nrs-key="${CSS.escape(k)}"] [data-nrs-value="${v}"]`);if(b){b.click();return true}return setK(k,v)};
+ let summary='',label='';
+ if(tab==='nrs'){label='통증 점수(NRS)';const vals=NRSK.map(([k,l,dk,ind])=>({k,l,dk,ind,v:get('nrs.'+k)})).filter(x=>x.v!=null);if(!vals.length){alert('점수를 하나 이상 고르세요.');return}
+  summary=vals.map(x=>x.l+' '+x.v).join(', ');
+  if(t==='init')vals.forEach(x=>clickNRS(x.dk,x.v));else vals.forEach(x=>{if(x.ind)setRow(x.ind,x.v)});
+  if(t[0]==='s'){const s=iv.sessions[+t.slice(1)];const now=vals.find(x=>x.k==='now');if(s&&now&&s.prePain==='')s.prePain=String(now.v)}}
+ else if(tab==='lbpq'){label='요통 생활 설문';const n=(typeof LBPQ!=='undefined'?LBPQ.length:15);const a=[...Array(n)].map((_,i)=>get('lbpq.'+i));if(a.some(x=>x==null)){alert(`모든 문항(${n}개)에 답해야 합계를 반영할 수 있습니다. 남은 문항: ${a.map((x,i)=>x==null?i+1:null).filter(Boolean).join(', ')}`);return}
+  const total=a.reduce((p,c)=>p+c,0);summary='합계 '+total+'/75';
+  if(t==='init')a.forEach((v,i)=>setK('lbpq'+i,v));else setRow('lbpq',total)}
+ else if(tab==='psfs'){label='활동 점수(PSFS)';const acts=[0,1,2].map(i=>ov.querySelector(`[data-v2q-act="${i}"]`).value.trim());acts.forEach((a,i)=>{if(a)iv.outcome.psfs[i]=a});
+  const sc=[0,1,2].map(i=>get('psfs.'+i));if(sc.every(x=>x==null)){alert('점수를 하나 이상 고르세요.');return}summary=sc.map((v,i)=>v==null?'':(acts[i]||'활동 '+(i+1))+' '+v).filter(Boolean).join(', ');
+  sc.forEach((v,i)=>{if(v==null)return;const id='psfs'+(i+1);if(t==='init'){const r=Bg().orow(id);r.initManual=String(v)}else setRow(id,v)})}
+ else{label='전반적 변화(GROC)';const g=get('groc');if(g==null){alert('하나를 고르세요.');return}summary=GROC[3-g]+' ('+(g>0?'+':'')+g+')'}
+ C().V().qtools.push({date:C().today(),tool:tab,label,where:tab==='groc'?'설문 기록':where,summary});
+ if(t==='init'&&typeof save==='function')try{save()}catch(_){}
+ Bg().persist();
+ try{if(document.querySelector('#s8.on'))Bg().renderOutcome();const tab5=document.querySelector('#iv-t5.on');if(tab5)Bg().RENDER.t5()}catch(_){}
+ C().toast(`${label} 결과를 ${tab==='groc'?'설문 기록':where}에 반영했습니다.`);C().sumSoon();
+ ov.innerHTML=qtoolsHTML(tab);
+}
+window.aidxV2Report={judgeHTML,reportHTML,reportCharts,refreshReport,savePNG,printReport,surveyHTML,submitSurvey,surveySummaryHTML,openQTools,rset,draw,barChart,lineChart,radarChart};
+})();
+
+/* ---------- 3. 근거현황판 · 논문 검토(Verification) 창 ---------- */
+(function(){
+'use strict';
+const C=()=>window.aidxV2Core,Bg=()=>window.aidxBridge;
+const H=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS=['미검토','검토 중','확인 완료','보류','제외'];
+const SCLS={'미검토':'none','검토 중':'mid','확인 완료':'good','보류':'warn','제외':'bad'};
+const CHECKS=[
+ ['doi','DOI·PubMed 링크로 실제 논문이 존재하는지 확인'],
+ ['ids','PMID·PMCID·저자·연도가 원문과 일치'],
+ ['abstract','초록과 한국어 번역이 원문 내용과 일치'],
+ ['design','연구 설계(RCT·체계적 고찰 등)와 근거 수준 확인'],
+ ['population','연구 대상이 이 환자(요추 추간판 탈출·신경뿌리병증)와 맞음'],
+ ['fitt','FITT-VP 수치를 원문(방법·표)에서 직접 확인'],
+ ['result','결과·효과 방향을 원문에서 확인(과장·오역 없음)']
+];
+function rec(id){const v=C().V();return v.review[id]||(v.review[id]={status:'미검토',checks:{},by:'',date:'',memo:''})}
+function reviewBadge(e){const r=C().V().review[e.id];const st=r?.status||'미검토';const n=r?Object.values(r.checks||{}).filter(Boolean).length:0;return `<span class="v2-rv ${SCLS[st]}" title="팀 논문 검토 상태">${st==='확인 완료'?'✔ 팀 확인':st}${st!=='확인 완료'&&n?` ${n}/${CHECKS.length}`:''}</span>`}
+function usedBy(id){const L=Bg().explicitLinks(),iv=Bg().IV;return Object.entries(L).filter(([,ids])=>ids.includes(id)).map(([t])=>{if(t==='education')return '환자 교육';if(t.startsWith('card:')){const i=iv.program.cards.findIndex(c=>'card:'+c.id===t);return i<0?'':'중재 '+(i+1)}const hi=iv.edu.home.findIndex(h=>'home:'+h.id===t);return hi<0?'':'가정운동 '+(hi+1)}).filter(Boolean)}
+function designGroup(e){const t=String(e.design||'')+' '+(e.types||[]).join(' ');if(/메타|meta/i.test(t))return '메타분석';if(/체계적|systematic/i.test(t))return '체계적 고찰';if(/진료지침|guideline/i.test(t))return '진료지침';if(/RCT|무작위|random/i.test(t))return 'RCT';return '기타·미분류'}
+function dbOf(e){if(e.kinds&&e.kinds.length)return e.kinds;if(/사전 검증/.test(e.source||''))return ['verified'];if(/KCI/.test(e.source||''))return ['kci'];return ['etc']}
+const DBN={pubmed:'PubMed',consensus:'Consensus',pedro:'PEDro',scholar:'Scholar',verified:'사전 검증',kci:'KCI',etc:'기타'};
+function boardHTML(){
+ const list=Bg().IV.evidence.list;
+ const st={};STATUS.forEach(s=>st[s]=0);list.forEach(e=>st[(C().V().review[e.id]?.status)||'미검토']++);
+ const dg={};list.forEach(e=>{const g=designGroup(e);dg[g]=(dg[g]||0)+1});
+ const db={};list.forEach(e=>dbOf(e).forEach(k=>db[k]=(db[k]||0)+1));
+ const linked=list.filter(e=>usedBy(e.id).length).length;const fitt=list.filter(e=>{try{return Bg().fittCount(e)>0||!!e.dose}catch(_){return false}}).length;
+ const pct=list.length?Math.round(st['확인 완료']/list.length*100):0;
+ const bar=(obj,cls)=>{const tot=Object.values(obj).reduce((a,b)=>a+b,0)||1;return `<div class="v2-stack">${Object.entries(obj).filter(([,n])=>n).map(([k,n],i)=>`<i class="${cls} c${i}" style="flex:${n}" title="${H(k)} ${n}편"><span>${H(DBN[k]||k)} ${n}</span></i>`).join('')}</div>`};
+ return `<div class="card v2-board" id="v2Board"><h2>📊 근거현황판 <span class="iv-badge info">AI 검색 논문 · 팀 검토 현황</span></h2>
+ <p class="hint">AI(자동 검색)가 가져온 논문을 우리 팀이 직접 확인했는지 한눈에 봅니다. 각 논문의 [논문 검토] 창에서 확인 항목을 체크하고 검토 상태·검토자를 기록하세요. 검토 기록은 논문 내용 자체를 바꾸지 않습니다.</p>
+ <div class="v2-board-kpi">
+  <div class="v2-bk"><small>근거 목록</small><b>${list.length}<em>편</em></b></div>
+  <div class="v2-bk good"><small>팀 확인 완료</small><b>${st['확인 완료']}<em>편</em></b><div class="v2-meter"><i style="width:${pct}%"></i></div><span>${pct}%</span></div>
+  <div class="v2-bk mid"><small>검토 중·보류</small><b>${st['검토 중']+st['보류']}<em>편</em></b></div>
+  <div class="v2-bk none"><small>미검토</small><b>${st['미검토']}<em>편</em></b></div>
+  <div class="v2-bk"><small>중재에 연결</small><b>${linked}<em>편</em></b></div>
+  <div class="v2-bk"><small>FITT-VP 확인</small><b>${fitt}<em>편</em></b></div>
+ </div>
+ ${list.length?`<div class="v2-board-dist"><div><h4>연구 설계</h4>${bar(dg,'dg')}</div><div><h4>출처 DB</h4>${bar(db,'db')}</div></div>
+ <div class="table-wrap iv-table"><table class="v2-board-t"><thead><tr><th>#</th><th>논문</th><th>출처</th><th>설계</th><th>연결</th><th>검토 상태</th><th>검토자·날짜</th><th></th></tr></thead><tbody>
+ ${list.map((e,i)=>{const r=C().V().review[e.id]||{};const u=usedBy(e.id);return `<tr class="${SCLS[r.status||'미검토']}"><td>E${i+1}</td><td><b>${H(Bg().firstLine(e.title,80))}</b><div class="iv-note">${H(Bg().authorsShort(e.authors))} · ${H(e.year||'')}</div></td><td>${Bg().srcBadgesHTML(e)||H(e.source||'')}</td><td>${H(designGroup(e))}</td><td>${u.length?H(u.join(', ')):'<span class="iv-note">없음</span>'}</td><td>${reviewBadge(e)}</td><td>${H(r.by||'-')}<div class="iv-note">${H(r.date||'')}</div></td><td><button type="button" class="iv-mini" data-v2review="${H(e.id)}">논문 검토</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="iv-empty">근거 목록이 비어 있습니다. 검색 결과에서 [근거 목록 추가]를 누르면 여기에 집계됩니다.</div>'}
+ </div>`;
+}
+function openReview(id){
+ const e=Bg().IV.evidence.list.find(x=>x.id===id);if(!e)return;const r=rec(id);
+ const ov=document.createElement('div');ov.className='v2-modal-back';
+ const url=Bg().paperUrl(e);const nChecked=()=>CHECKS.filter(([k])=>r.checks[k]).length;
+ const render=()=>{ov.innerHTML=`<div class="v2-modal v2-rvm" role="dialog" aria-modal="true" aria-label="논문 검토"><button type="button" class="v2-close" aria-label="닫기">✕</button>
+ <h2>🔍 논문 검토(Verification)</h2><div class="v2-rvm-paper"><div>${Bg().srcBadgesHTML(e)}<span class="iv-badge info">${H(e.design||'설계 미확인')}</span></div><b>${H(e.title)}</b><div class="iv-meta">${H(Bg().authorsShort(e.authors))} · ${H(e.year||'')} · ${H(e.journal||'')}</div>
+ <div class="iv-meta">${e.doi?`DOI <a href="https://doi.org/${H(e.doi)}" target="_blank" rel="noopener">${H(e.doi)}</a>`:'DOI 없음'} · ${e.pmid?`PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${H(e.pmid)}/" target="_blank" rel="noopener">${H(e.pmid)}</a>`:'PMID 없음'} · ${e.pmcid?`<a href="https://pmc.ncbi.nlm.nih.gov/articles/${H(e.pmcid)}/" target="_blank" rel="noopener">${H(e.pmcid)}</a>`:'PMCID 없음'}${url?` · <a href="${H(url)}" target="_blank" rel="noopener">원문 열기</a>`:''}</div>
+ <div class="iv-note">자동 검색 경로: ${H(e.source||'-')} · 추가일 ${H(e.addedAt||'-')} ${e.checked?'· 원문 확인 기록: '+H(e.checked):''}</div></div>
+ <h3>팀 확인 체크리스트 <span class="v2-rvm-count">${nChecked()}/${CHECKS.length}</span></h3>
+ <div class="v2-rvm-checks">${CHECKS.map(([k,l])=>`<label class="${r.checks[k]?'on':''}"><input type="checkbox" data-rvc="${k}" ${r.checks[k]?'checked':''}><span>${H(l)}</span></label>`).join('')}</div>
+ <div class="v2-rvm-grid"><label class="iv-f"><span>검토 상태</span><select data-rvf="status">${STATUS.map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select></label><label class="iv-f"><span>검토자</span><input data-rvf="by" value="${H(r.by)}" placeholder="이름(팀원)"></label><label class="iv-f"><span>검토일</span><input type="date" data-rvf="date" value="${H(r.date||C().today())}"></label></div>
+ <label class="iv-f"><span>검토 메모(불일치·확인한 쪽/표 번호 등)</span><textarea data-rvf="memo">${H(r.memo)}</textarea></label>
+ ${r.log&&r.log.length?`<details><summary class="iv-note">검토 이력 ${r.log.length}건</summary><ul class="v2-rvm-log">${r.log.slice().reverse().map(l=>`<li>${H(l)}</li>`).join('')}</ul></details>`:''}
+ <div class="iv-row" style="justify-content:flex-end"><button type="button" class="btn" data-rv="allok">체크 항목 모두 확인</button><button type="button" class="btn primary" data-rv="save">검토 저장</button></div></div>`};
+ render();document.body.appendChild(ov);
+ ov.addEventListener('change',ev=>{const c=ev.target.closest('[data-rvc]');if(c){r.checks[c.dataset.rvc]=c.checked;c.closest('label').classList.toggle('on',c.checked);ov.querySelector('.v2-rvm-count').textContent=nChecked()+'/'+CHECKS.length;if(nChecked()&&r.status==='미검토'){r.status='검토 중';ov.querySelector('[data-rvf="status"]').value='검토 중'}}});
+ ov.addEventListener('click',ev=>{
+  if(ev.target===ov||ev.target.closest('.v2-close')){ov.remove();return}
+  const b=ev.target.closest('[data-rv]');if(!b)return;
+  if(b.dataset.rv==='allok'){sync();CHECKS.forEach(([k])=>r.checks[k]=true);r.status='확인 완료';render();return}
+  sync();
+  if(r.status==='확인 완료'&&nChecked()<CHECKS.length&&!confirm(`체크리스트 ${CHECKS.length-nChecked()}개가 확인되지 않았습니다. 그래도 '확인 완료'로 저장할까요?`))return;
+  if(!r.by.trim()&&r.status!=='미검토'&&!confirm('검토자 이름이 비어 있습니다. 그래도 저장할까요?'))return;
+  r.log=r.log||[];r.log.push(`${new Date().toLocaleString('ko-KR')} · ${r.by||'이름 없음'} · ${r.status} · 체크 ${nChecked()}/${CHECKS.length}`);
+  C().persist();ov.remove();refresh();C().toast('논문 검토 기록을 저장했습니다.');
+ });
+ function sync(){ov.querySelectorAll('[data-rvf]').forEach(f=>r[f.dataset.rvf]=f.value)}
+}
+function refresh(){const b=document.getElementById('v2Board');if(b)b.outerHTML=boardHTML();
+ document.querySelectorAll('#ivEvList details[data-evid]').forEach(d=>{const e=Bg().IV.evidence.list.find(x=>x.id===d.dataset.evid);const old=d.querySelector('summary .v2-rv');if(e&&old)old.outerHTML=reviewBadge(e)});C().sumSoon()}
+window.aidxV2Ev={boardHTML,openReview,reviewBadge,refresh};
+window.aidxV2=Object.assign(window.aidxV2||{},{reviewBadge});
+})();
+
+/* ---------- 확장 기능 연결(화면 삽입·이벤트) ---------- */
+(function(){
+'use strict';
+if(window.aidxV2Home&&window.aidxV2Home.bootPhone())return; // QR로 연 휴대폰 화면이면 운동 앱만 표시
+const C=window.aidxV2Core,Bg=window.aidxBridge,HM=window.aidxV2Home,RP=window.aidxV2Report,EV=window.aidxV2Ev;
+if(!C||!Bg)return;
+const q=C.q,qq=C.qq;
+/* 상단 요약 바 · 환자용 화면 자리 */
+const sum=document.createElement('div');sum.id='v2Summary';sum.className='v2-summary';
+const header=q('header');document.body.insertBefore(sum,header||document.body.firstChild);
+const pt=document.createElement('div');pt.id='v2Patient';pt.className='v2-patient-view';
+const mainEl=q('main');mainEl.parentNode.insertBefore(pt,mainEl);
+/* 화면 삽입: 기존 렌더 후 새 카드만 덧붙임 */
+function ensure(host,id,html,where){if(!host||!host.firstElementChild||host.querySelector('#'+id))return false;const t=document.createElement('div');t.innerHTML=html;const el=t.firstElementChild;if(where==='afterFirst'){const f=host.querySelector(':scope > .card');if(f)f.after(el);else host.prepend(el)}else host.appendChild(el);return true}
+function decorate(){
+ ensure(q('#iv-t2'),'v2Board',EV.boardHTML(),'end');
+ qq('#ivEvList details[data-evid]').forEach(d=>{if(d.querySelector('summary .v2-rv'))return;const e=Bg.IV.evidence.list.find(x=>x.id===d.dataset.evid);if(e)d.querySelector('summary .iv-num')?.insertAdjacentHTML('afterend',EV.reviewBadge(e))});
+ if(ensure(q('#iv-t4'),'v2HomeCards',HM.cardsHTML(),'end'))HM.renderPreview();
+ ensure(q('#iv-t5'),'v2rf5',C.rfPanel5(),'afterFirst');
+ ensure(q('#iv-t6'),'v2rf6',C.rfPanel6(),'afterFirst');
+ const oc=q('#ivOutcome');
+ if(oc&&oc.firstElementChild){ensure(oc,'v2Judge',RP.judgeHTML(),'afterFirst');ensure(oc,'v2Report',RP.reportHTML(),'end');ensure(oc,'v2Survey',RP.surveyHTML(),'end')}
+}
+const obs=new MutationObserver(()=>{obs.disconnect();try{decorate()}finally{watch()}});
+function watch(){['#iv-t2','#iv-t4','#iv-t5','#iv-t6','#ivOutcome','#ivEvList'].forEach(s=>{const el=q(s);if(el)obs.observe(el,{childList:true})})}
+decorate();watch();
+function rerender(id,html,where,host){const el=q('#'+id);if(el){const t=document.createElement('div');t.innerHTML=html;el.replaceWith(t.firstElementChild)}else if(host)ensure(q(host),id,html,where)}
+function refreshHome(){obs.disconnect();rerender('v2HomeCards',HM.cardsHTML());HM.renderPreview();watch()}
+function refreshJudge(){obs.disconnect();rerender('v2Judge',RP.judgeHTML());RP.refreshReport();watch()}
+/* 섹션 전환 애니메이션 */
+qq('nav button[data-s]').forEach(b=>b.addEventListener('click',()=>{const s=q('#'+b.dataset.s);if(s&&!C.reduced()){s.classList.remove('v2-enter');void s.offsetWidth;s.classList.add('v2-enter')}C.sumSoon();if(document.body.classList.contains('v2-patient'))C.togglePatient()}));
+/* 클릭 */
+document.addEventListener('click',async e=>{
+ const go=e.target.closest('[data-v2go]');if(go){if(document.body.classList.contains('v2-patient'))C.togglePatient();q(`nav button[data-s="${go.dataset.v2go}"]`)?.click();q('nav')?.scrollIntoView({behavior:C.reduced()?'auto':'smooth',block:'start'});return}
+ const rv=e.target.closest('[data-v2review]');if(rv){e.preventDefault();e.stopPropagation();EV.openReview(rv.dataset.v2review);return}
+ const b=e.target.closest('[data-v2act]');if(!b)return;
+ const v=C.V();
+ switch(b.dataset.v2act){
+  case 'qtools':RP.openQTools();break;
+  case 'patient':C.togglePatient();break;
+  case 'openHomeApp':HM.openOverlay();break;
+  case 'rfAllNo':{const r=v.rf[b.dataset.sid]||(v.rf[b.dataset.sid]={});C.RF.forEach(([id])=>{if(r[id]!=='yes')r[id]='no'});C.persist();obs.disconnect();rerender('v2rf5',C.rfPanel5());watch();C.sumSoon();break}
+  case 'rfToDecision':C.rfToDecision();break;
+  case 'copyHomeURL':{const u=HM.appURL();try{await navigator.clipboard.writeText(u);C.toast('가정운동 앱 링크를 복사했습니다.')}catch(_){prompt('아래 링크를 복사하세요',u)}break}
+  case 'saveQR':{const a=document.createElement('a');a.download='가정운동-QR.png';a.href=window.aidxQR.pngDataURL(HM.appURL(),10);a.click();break}
+  case 'printLetter':HM.printLetter();break;
+  case 'repReset':{v.report={};C.persist();obs.disconnect();rerender('v2Report',RP.reportHTML());watch();break}
+  case 'repPNG':RP.savePNG();break;
+  case 'repPrint':RP.printReport();break;
+  case 'surveySubmit':RP.submitSurvey();break;
+  case 'surveyDel':if(confirm('이 설문 응답을 삭제할까요?')){v.survey.splice(+b.dataset.i,1);C.persist();q('#v2SurveyList').innerHTML=RP.surveySummaryHTML(false)}break;
+ }
+});
+/* 입력·변경 */
+let homeT=null,judgeT=null;
+function onChange(e){
+ const t=e.target;const v=C.V();
+ if(t.matches('[data-v2rfsel]')){v.rfSel=t.value;C.persist();obs.disconnect();rerender('v2rf5',C.rfPanel5());watch();return}
+ if(t.matches('[data-v2rfv]')){const [sid,id]=t.dataset.v2rfv.split('|');(v.rf[sid]||(v.rf[sid]={}))[id]=t.value;C.persist();if(e.type==='change'){obs.disconnect();rerender('v2rf5',C.rfPanel5());watch();C.sumSoon()}return}
+ if(t.matches('[data-v2rf]')){const [sid,k]=t.dataset.v2rf.split('.');(v.rf[sid]||(v.rf[sid]={}))[k]=t.value;C.persist();return}
+ if(t.matches('[data-v2home]')){const k=t.dataset.v2home;v.home[k]=t.type==='checkbox'?t.checked:t.value;C.persist();if(e.type==='change')refreshHome();return}
+ if(t.matches('[data-v2wk]')){const [id,di]=t.dataset.v2wk.split('|');const w=[...(v.week[id]||[false,false,false,false,false])];w[+di]=t.checked;v.week[id]=w;C.persist();HM.renderPreview();return}
+ const r=RP.rset();
+ if(t.matches('[data-v2rep]')){const k=t.dataset.v2rep;r[k]=t.type==='checkbox'?t.checked:t.value;C.persist();if(k==='title'&&e.type==='input'){const h=q('.v2-rep-title');if(h)h.textContent=t.value;return}RP.refreshReport();return}
+ if(t.matches('[data-v2rep-pt]')&&e.type==='change'){const s=new Set(r.points);t.checked?s.add(t.dataset.v2repPt):s.delete(t.dataset.v2repPt);r.points=['I','mid','end','goal'].filter(x=>s.has(x));C.persist();RP.refreshReport();return}
+ if(t.matches('[data-v2rep-ind]')&&e.type==='change'){const all=Bg.IND.map(d=>d.id);const s=new Set(r.inds||all);t.checked?s.add(t.dataset.v2repInd):s.delete(t.dataset.v2repInd);r.inds=all.filter(x=>s.has(x));C.persist();RP.refreshReport();return}
+ if(t.matches('[data-v2rep-label]')){r.labels[t.dataset.v2repLabel]=t.value;C.persist();clearTimeout(judgeT);judgeT=setTimeout(RP.refreshReport,250);return}
+ if(t.matches('[data-v2sv]')){(v.surveyDraft||(v.surveyDraft={}))[t.dataset.v2sv]=Number(t.value);C.persist();return}
+ if(t.matches('[data-v2sf]')){(v.surveyDraft||(v.surveyDraft={}))[t.dataset.v2sf]=t.value;C.persist();return}
+ if(t.closest('#ivOutcome')&&t.matches('[data-iv]')){clearTimeout(judgeT);judgeT=setTimeout(refreshJudge,350)}
+ if(t.closest('#iv-t4')&&t.matches('[data-iv^="edu.home"],[data-iv^="edu.f"]')){clearTimeout(homeT);homeT=setTimeout(refreshHome,600)}
+ if(t.closest('#iv-t5')&&t.matches('[data-iv]')&&/prePain|postPain|immediate|adverse/.test(t.dataset.iv)&&e.type==='change'){obs.disconnect();rerender('v2rf5',C.rfPanel5());watch()}
+ C.sumSoon();
+}
+document.addEventListener('input',onChange);document.addEventListener('change',onChange);
+document.addEventListener('click',e=>{if(e.target.closest('button,[data-nrs-value]'))C.sumSoon()});
+C.renderSummary();
+document.body.classList.add('v2-ready');
 })();
 </script>
 </body></html>
