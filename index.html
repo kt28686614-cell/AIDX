@@ -819,12 +819,17 @@ body.v2-homeapp>*:not(#v2HomeApp){display:none!important}
 .v2-stop ul{margin:10px 0 8px;padding-left:18px;font-size:13.5px;line-height:1.6}.v2-stop li{margin:3px 0}
 .v2-stop-say{margin:auto 0 0;font-size:12.5px;background:rgba(255,255,255,.75);border-radius:10px;padding:8px 10px;color:#334155}.v2-stop-say b{display:block;font-size:11.5px;color:#64748B;margin-bottom:2px}
 @media(max-width:900px){.v2-stop-grid{grid-template-columns:1fr}}
-/* ④ 가정운동 표: 방법 칸 넓히기 */
+/* ④ 가정운동 표: 운동 내용 4칸을 세로로 배치 */
 .v2-hometable{table-layout:fixed;width:100%}
-.v2-hometable th:nth-child(1){width:34px}.v2-hometable th:nth-child(2){width:15%}.v2-hometable th:nth-child(3){width:30%}.v2-hometable th:nth-child(4),.v2-hometable th:nth-child(5){width:12%}.v2-hometable th:nth-child(7){width:56px}
+.v2-hometable th:nth-child(1){width:34px}.v2-hometable th:nth-child(2){width:46%}.v2-hometable th:nth-child(4){width:56px}
 .v2-hometable td{vertical-align:top}
-.v2-hometable textarea[data-iv$=".method"]{width:100%;min-height:200px;resize:vertical;font-size:13px;line-height:1.6;writing-mode:horizontal-tb;word-break:keep-all;overflow-wrap:anywhere}
-.v2-hometable input{width:100%;min-width:0}
+.v2-home-fields{display:flex;flex-direction:column;gap:10px}
+.v2-home-fields .iv-f{margin:0;display:flex;flex-direction:column;gap:4px}
+.v2-home-fields .iv-f>span{font-size:12.5px;font-weight:700;color:var(--hx-navy,#173B63)}
+.v2-home-fields input,.v2-home-fields textarea{width:100%;min-width:0;font-size:14px;line-height:1.6}
+.v2-home-fields textarea{min-height:220px;resize:vertical;word-break:keep-all;overflow-wrap:anywhere}
+.v2-home-fields textarea.v2-short{min-height:64px}
+@media(max-width:800px){.v2-hometable th:nth-child(2){width:auto}}
 </style>
 </head><body>
 <header><h1>물리치료 평가 · 이상결과 및 임상추론</h1><p class="sub">병력청취 → 체계적 고찰 → 검사 및 측정 → 이상결과 및 임상추론 → 치료 계획 → 예후 → 중재 → 결과. 대한의사협회 의학용어집 제6판의 한글 우선·권장용어 원칙을 참고해 표기를 정리하고, 이해를 위해 영문/임상 용례를 병기했습니다. 자동 생성 결과는 교육용 임상 가설이며 단독 진단에 사용하지 마세요.</p><p class="sub" style="margin-top:5px"><b>박민우 시나리오(가상 환자)</b>가 모든 항목에 입력되어 있습니다. 실제 환자에게는 반드시 직접 문진·검사한 결과를 입력하세요.</p><div class="roles"><span>문진: 환자에게 정보 얻기</span><span>검사 및 측정: 치료자 평가</span><span>위험신호 확인 시 의학적 평가 우선</span><span>이 브라우저에 자동 저장</span></div></header>
@@ -4050,7 +4055,7 @@ function renderT4(){
  <div class="iv-row"><button type="button" class="btn" data-act="eduDraft">초안 채우기(빈칸만)</button><button type="button" class="btn primary" data-act="printHome">가정운동 안내문 인쇄</button></div>
  <div class="iv-grid">${EDU.map(([k,l])=>fTA('edu.f.'+k,l,'')).join('')}</div><div class="iv-f"><span>연결된 근거 논문 — 환자 교육</span><div id="ivEduLinked">${linkedPapersHTML(null,'education')}</div></div></div>
  <div class="card"><h2>가정운동 표</h2><div class="iv-row"><button type="button" class="btn" data-act="homeAdd">운동 추가</button><button type="button" class="btn" data-act="homeImport">③의 운동 중재에서 가져오기</button></div>
- ${E.home.length?`<div class="table-wrap iv-table"><table class="v2-hometable"><thead><tr><th>#</th><th>운동명</th><th>방법</th><th>횟수(반복·세트·유지)</th><th>빈도</th><th>연결된 근거 논문</th><th></th></tr></thead><tbody>${E.home.map((h,i)=>`<tr><td>${i+1}</td><td><input data-iv="edu.home.${i}.name"></td><td><textarea data-iv="edu.home.${i}.method"></textarea></td><td><input data-iv="edu.home.${i}.reps"></td><td><input data-iv="edu.home.${i}.freq"></td><td><div class="iv-linked-papers" data-linked-home="${H(homeLinkKey(h))}">${linkedPapersHTML(null,homeLinkKey(h))}</div></td><td><button type="button" class="iv-mini" data-act="homeDel" data-i="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="iv-empty">가정운동이 없습니다.</div>'}</div>
+ ${E.home.length?`<div class="table-wrap iv-table"><table class="v2-hometable"><thead><tr><th>#</th><th>운동 내용</th><th>연결된 근거 논문</th><th></th></tr></thead><tbody>${E.home.map((h,i)=>`<tr><td>${i+1}</td><td><div class="v2-home-fields"><label class="iv-f"><span>운동명</span><input data-iv="edu.home.${i}.name"></label><label class="iv-f"><span>방법</span><textarea data-iv="edu.home.${i}.method"></textarea></label><label class="iv-f"><span>횟수(반복·세트·유지)</span><textarea data-iv="edu.home.${i}.reps" class="v2-short"></textarea></label><label class="iv-f"><span>빈도</span><textarea data-iv="edu.home.${i}.freq" class="v2-short"></textarea></label></div></td><td><div class="iv-linked-papers" data-linked-home="${H(homeLinkKey(h))}">${linkedPapersHTML(null,homeLinkKey(h))}</div></td><td><button type="button" class="iv-mini" data-act="homeDel" data-i="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="iv-empty">가정운동이 없습니다.</div>'}</div>
  <div class="card"><h2>이해·수행 확인</h2><div class="iv-grid">${fSEL('edu.understand','환자의 이해 여부',['','충분히 이해함','부분적으로 이해함(보충 설명 필요)','이해 부족(재교육 필요)'])}${fSEL('edu.redemo','재시범 수행',['','정확히 수행','부분 수정 후 수행','수행하지 못함'])}${fSEL('edu.adherence','가정운동 수행 정도',['','계획대로 수행','대부분 수행','일부만 수행','거의 하지 않음','아직 시작 전'])}${fIN('edu.adherencePct','수행률(%, 선택)','number','예: 80')}
  <div class="iv-f full"><span>수행을 어렵게 하는 요인</span><div class="iv-chips">${['시간 부족(업무)','통증·두려움','방법을 잊음','동기 부족','장소·장비 부족','증상 악화 경험','기타'].map(x=>`<label><input type="checkbox" data-iva="edu.barriers" data-v="${x}">${x}</label>`).join('')}</div></div>${fTA('edu.barrierNote','요인 상세·해결 방안','','full')}</div></div>`;
  fill(p);
