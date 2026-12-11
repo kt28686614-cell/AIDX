@@ -810,6 +810,21 @@ body.v2-homeapp>*:not(#v2HomeApp){display:none!important}
 @media (prefers-reduced-motion:reduce){.v2-pop,.v2-cmp-bars i,.v2c-bar,.v2c-hbar,.v2c-line,.v2c-area,.v2-ex,main>section.v2-enter,.v2-modal,.v2-stack i,.v2-meter i{animation:none!important}.v2c-line{stroke-dashoffset:0}}
 .v2-board-t .iv-mini{white-space:nowrap}
 .v2-ex-body h2{color:#173B63}
+.v2-stop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.v2-stop{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;display:flex;flex-direction:column}
+.v2-stop.lv-urgent{background:#FFF4F1;border-color:#E9A99C}.v2-stop.lv-refer{background:#FFFAF0;border-color:#F1D7A6}.v2-stop.lv-modify{background:#F3F8FD;border-color:#C9DAEC}
+.v2-stop-h{display:flex;gap:9px;align-items:flex-start}.v2-stop-ico{font-size:22px;line-height:1.2}
+.v2-stop-h b{display:block;font-size:15px}.lv-urgent .v2-stop-h b{color:#A93427}.lv-refer .v2-stop-h b{color:#8A5A00}.lv-modify .v2-stop-h b{color:#1F4E80}
+.v2-stop-h small{display:block;color:#475569;font-size:12px;line-height:1.5;margin-top:2px}
+.v2-stop ul{margin:10px 0 8px;padding-left:18px;font-size:13.5px;line-height:1.6}.v2-stop li{margin:3px 0}
+.v2-stop-say{margin:auto 0 0;font-size:12.5px;background:rgba(255,255,255,.75);border-radius:10px;padding:8px 10px;color:#334155}.v2-stop-say b{display:block;font-size:11.5px;color:#64748B;margin-bottom:2px}
+@media(max-width:900px){.v2-stop-grid{grid-template-columns:1fr}}
+/* ④ 가정운동 표: 방법 칸 넓히기 */
+.v2-hometable{table-layout:fixed;width:100%}
+.v2-hometable th:nth-child(1){width:34px}.v2-hometable th:nth-child(2){width:15%}.v2-hometable th:nth-child(3){width:30%}.v2-hometable th:nth-child(4),.v2-hometable th:nth-child(5){width:12%}.v2-hometable th:nth-child(7){width:56px}
+.v2-hometable td{vertical-align:top}
+.v2-hometable textarea[data-iv$=".method"]{width:100%;min-height:200px;resize:vertical;font-size:13px;line-height:1.6;writing-mode:horizontal-tb;word-break:keep-all;overflow-wrap:anywhere}
+.v2-hometable input{width:100%;min-width:0}
 </style>
 </head><body>
 <header><h1>물리치료 평가 · 이상결과 및 임상추론</h1><p class="sub">병력청취 → 체계적 고찰 → 검사 및 측정 → 이상결과 및 임상추론 → 치료 계획 → 예후 → 중재 → 결과. 대한의사협회 의학용어집 제6판의 한글 우선·권장용어 원칙을 참고해 표기를 정리하고, 이해를 위해 영문/임상 용례를 병기했습니다. 자동 생성 결과는 교육용 임상 가설이며 단독 진단에 사용하지 마세요.</p><p class="sub" style="margin-top:5px"><b>박민우 시나리오(가상 환자)</b>가 모든 항목에 입력되어 있습니다. 실제 환자에게는 반드시 직접 문진·검사한 결과를 입력하세요.</p><div class="roles"><span>문진: 환자에게 정보 얻기</span><span>검사 및 측정: 치료자 평가</span><span>위험신호 확인 시 의학적 평가 우선</span><span>이 브라우저에 자동 저장</span></div></header>
@@ -4035,7 +4050,7 @@ function renderT4(){
  <div class="iv-row"><button type="button" class="btn" data-act="eduDraft">초안 채우기(빈칸만)</button><button type="button" class="btn primary" data-act="printHome">가정운동 안내문 인쇄</button></div>
  <div class="iv-grid">${EDU.map(([k,l])=>fTA('edu.f.'+k,l,'')).join('')}</div><div class="iv-f"><span>연결된 근거 논문 — 환자 교육</span><div id="ivEduLinked">${linkedPapersHTML(null,'education')}</div></div></div>
  <div class="card"><h2>가정운동 표</h2><div class="iv-row"><button type="button" class="btn" data-act="homeAdd">운동 추가</button><button type="button" class="btn" data-act="homeImport">③의 운동 중재에서 가져오기</button></div>
- ${E.home.length?`<div class="table-wrap iv-table"><table><thead><tr><th>#</th><th>운동명</th><th>방법</th><th>횟수(반복·세트·유지)</th><th>빈도</th><th>연결된 근거 논문</th><th></th></tr></thead><tbody>${E.home.map((h,i)=>`<tr><td>${i+1}</td><td><input data-iv="edu.home.${i}.name"></td><td><textarea data-iv="edu.home.${i}.method"></textarea></td><td><input data-iv="edu.home.${i}.reps"></td><td><input data-iv="edu.home.${i}.freq"></td><td><div class="iv-linked-papers" data-linked-home="${H(homeLinkKey(h))}">${linkedPapersHTML(null,homeLinkKey(h))}</div></td><td><button type="button" class="iv-mini" data-act="homeDel" data-i="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="iv-empty">가정운동이 없습니다.</div>'}</div>
+ ${E.home.length?`<div class="table-wrap iv-table"><table class="v2-hometable"><thead><tr><th>#</th><th>운동명</th><th>방법</th><th>횟수(반복·세트·유지)</th><th>빈도</th><th>연결된 근거 논문</th><th></th></tr></thead><tbody>${E.home.map((h,i)=>`<tr><td>${i+1}</td><td><input data-iv="edu.home.${i}.name"></td><td><textarea data-iv="edu.home.${i}.method"></textarea></td><td><input data-iv="edu.home.${i}.reps"></td><td><input data-iv="edu.home.${i}.freq"></td><td><div class="iv-linked-papers" data-linked-home="${H(homeLinkKey(h))}">${linkedPapersHTML(null,homeLinkKey(h))}</div></td><td><button type="button" class="iv-mini" data-act="homeDel" data-i="${i}">삭제</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="iv-empty">가정운동이 없습니다.</div>'}</div>
  <div class="card"><h2>이해·수행 확인</h2><div class="iv-grid">${fSEL('edu.understand','환자의 이해 여부',['','충분히 이해함','부분적으로 이해함(보충 설명 필요)','이해 부족(재교육 필요)'])}${fSEL('edu.redemo','재시범 수행',['','정확히 수행','부분 수정 후 수행','수행하지 못함'])}${fSEL('edu.adherence','가정운동 수행 정도',['','계획대로 수행','대부분 수행','일부만 수행','거의 하지 않음','아직 시작 전'])}${fIN('edu.adherencePct','수행률(%, 선택)','number','예: 80')}
  <div class="iv-f full"><span>수행을 어렵게 하는 요인</span><div class="iv-chips">${['시간 부족(업무)','통증·두려움','방법을 잊음','동기 부족','장소·장비 부족','증상 악화 경험','기타'].map(x=>`<label><input type="checkbox" data-iva="edu.barriers" data-v="${x}">${x}</label>`).join('')}</div></div>${fTA('edu.barrierNote','요인 상세·해결 방안','','full')}</div></div>`;
  fill(p);
@@ -5426,44 +5441,36 @@ const RF=[
 ];
 const RFLV={urgent:['즉시 중단 · 응급 의뢰','중재를 시행하지 않고 오늘 바로 응급실 또는 전문의 진료를 받도록 안내합니다(마미증후군 등 응급 가능성).','bad'],refer:['중재 보류 · 진료 의뢰','담당 의사에게 의뢰해 의학적 평가를 받은 뒤 중재 재개 여부를 정합니다.','mid'],modify:['중재 조정 · 재평가','강도·범위를 줄이거나 해당 중재를 멈추고 신경학적 검사를 다시 합니다.','info']};
 function sessAuto(s,i){const out=[];const a=num(s.prePain),b=num(s.postPain);if(a!=null&&b!=null&&b-a>=2)out.push('flare');const ss=IVs().sessions;if(i>0){const pv=num(ss[i-1].prePain);if(pv!=null&&a!=null&&a-pv>=2)out.push('flare')}if(/말초|발끝|퍼짐|무릎 아래/.test([s.immediate,s.adverseDesc,s.nextResp].join(' '))&&!/말초화\s*없|퍼지지 않|없음/.test([s.immediate,s.adverseDesc].join(' ')))out.push('periph');return [...new Set(out)]}
-function rfSummary(){const iv=IVs(),v=V();let any=0,urgent=0;iv.sessions.forEach(s=>{const r=v.rf[s.id]||{};RF.forEach(([id,lv])=>{if(r[id]==='yes'){any++;if(lv==='urgent')urgent++}})});return{any,urgent}}
+function rfSummary(){const ss=IVs().sessions;let any=0;ss.forEach((s,i)=>{any+=sessAuto(s,i).length});return{any,urgent:0}}
+const RF_SAY={urgent:'소변·대변이 어렵거나, 엉덩이 사이 감각이 둔해지거나, 다리 힘이 갑자기 빠지면 운동을 멈추고 바로 응급실에 가세요.',refer:'이유 없이 열이 나거나 살이 빠지고, 밤에 쉬어도 계속 아프면 운동을 멈추고 병원 진료를 먼저 받으세요.',modify:'저림이 발끝 쪽으로 더 퍼지거나, 운동 뒤 통증이 다음 날까지 심하면 그 운동을 멈추고 치료사에게 알려 주세요.'};
 function rfPanel5(){
- const iv=IVs(),ss=iv.sessions,v=V();
- if(!ss.length)return `<div class="card v2-rf" id="v2rf5"><h2>🚩 위험신호(Red Flags) 확인</h2><p class="hint">회기를 추가하면 회기마다 위험신호를 확인하고 기록할 수 있습니다. 아래 신호는 중재 전·중·후 언제든 확인합니다.</p>${rfLegend()}</div>`;
- const sel=v.rfSel&&ss.some(s=>s.id===v.rfSel)?v.rfSel:ss[ss.length-1].id;const si=ss.findIndex(s=>s.id===sel);const s=ss[si];const r=v.rf[s.id]||(v.rf[s.id]={});
- const auto=sessAuto(s,si);
- const yes=RF.filter(([id])=>r[id]==='yes');const worst=yes.some(x=>x[1]==='urgent')?'urgent':yes.some(x=>x[1]==='refer')?'refer':yes.length?'modify':null;
- const unchecked=RF.filter(([id])=>!r[id]).length;
- return `<div class="card v2-rf" id="v2rf5"><h2>🚩 위험신호(Red Flags) 확인 <span class="iv-badge ${worst?RFLV[worst][2]==='bad'?'bad':'warn':unchecked?'':'ok'}">${worst?RFLV[worst][0]:unchecked?'미확인 '+unchecked+'개':'이번 회기 이상 없음'}</span></h2>
- <p class="hint">중재 전·중·후에 아래 신호를 확인합니다. '있음'이 하나라도 있으면 해당 단계의 조치를 따르고 ⑥ 반응 확인에 반영합니다. 체크는 진단이 아니라 안전 확인 기록입니다.</p>
- <div class="iv-row"><label class="iv-f" style="min-width:200px"><span>확인할 회기</span><select data-v2rfsel>${ss.map(x=>`<option value="${H(x.id)}" ${x.id===sel?'selected':''}>${H(x.no)}회기 (${H(x.date||'')})</option>`).join('')}</select></label><button type="button" class="iv-mini" data-v2act="rfAllNo" data-sid="${H(s.id)}">모두 '없음'으로 확인</button><label class="iv-f"><span>확인자</span><input data-v2rf="${H(s.id)}.by" value="${H(r.by||'')}" placeholder="이름"></label></div>
- ${auto.length?`<div class="iv-alert yellow"><b>자동 감지</b> — 이 회기 기록에서 ${auto.map(a=>H(RF.find(x=>x[0]===a)[2])).join(', ')} 가능성이 보입니다. 확인 후 '있음/없음'을 선택하세요.</div>`:''}
- ${worst?`<div class="v2-rf-alert ${RFLV[worst][2]}"><b>${RFLV[worst][0]}</b> ${RFLV[worst][1]}</div>`:''}
- <div class="v2-rf-list">${RF.map(([id,lv,t])=>`<div class="v2-rf-item lv-${lv} ${r[id]==='yes'?'yes':''} ${auto.includes(id)&&!r[id]?'auto':''}"><span class="v2-rf-lv">${RFLV[lv][0]}</span><span class="v2-rf-t">${H(t)}</span><span class="v2-seg">${[['no','없음'],['yes','있음'],['nt','미확인']].map(([k,l])=>`<label><input type="radio" name="rf-${H(s.id)}-${id}" data-v2rfv="${H(s.id)}|${id}" value="${k}" ${r[id]===k?'checked':''}><span>${l}</span></label>`).join('')}</span></div>`).join('')}</div>
- ${rfLegend()}</div>`;
+ const ss=IVs().sessions;const last=ss.length?ss[ss.length-1]:null;const auto=last?sessAuto(last,ss.length-1):[];
+ const group=lv=>RF.filter(x=>x[1]===lv);
+ return `<div class="card v2-rf" id="v2rf5"><h2>🚩 이런 반응이 나타나면 중재를 멈추세요</h2>
+ <p class="hint">중재 전·중·후에 아래 반응이 하나라도 나타나면 그 자리에서 중재를 멈추고, 표시된 조치를 따릅니다. 회기 기록에서 해당 반응이 보이면 아래에 자동으로 알려 드립니다.</p>
+ ${auto.length?`<div class="v2-rf-alert info"><b>${H(last.no)}회기 기록에서 확인 필요</b> ${auto.map(a=>H(RF.find(x=>x[0]===a)[2])).join(', ')} — 아래 '그 운동 멈춤' 기준에 해당하는지 확인하세요.</div>`:''}
+ <div class="v2-stop-grid">${['urgent','refer','modify'].map(lv=>`<div class="v2-stop lv-${lv}"><div class="v2-stop-h"><span class="v2-stop-ico">${lv==='urgent'?'🛑':lv==='refer'?'⏸':'⚠'}</span><div><b>${lv==='urgent'?'즉시 멈추고 응급 의뢰':lv==='refer'?'중재 보류하고 진료 의뢰':'그 운동 멈추고 강도 조정·재평가'}</b><small>${H(RFLV[lv][1])}</small></div></div>
+ <ul>${group(lv).map(x=>`<li>${H(x[2])}</li>`).join('')}</ul>
+ <p class="v2-stop-say"><b>환자에게 이렇게 안내</b> “${H(RF_SAY[lv])}”</p></div>`).join('')}</div>
+ <p class="iv-note">초기 평가의 위험신호는 1-5에서 확인합니다. 이 안내는 진단이 아니라 중재 중 안전을 위한 중단 기준입니다.</p></div>`;
 }
-function rfLegend(){return `<details class="v2-rf-legend"><summary>단계별 조치 기준 보기</summary>${Object.entries(RFLV).map(([k,[t,d]])=>`<p><b>${t}</b> — ${d}</p>`).join('')}<p class="iv-note">초기 평가의 위험신호는 1-5에서, 회기 중 새로 생긴 신호는 이 표에서 기록합니다.</p></details>`}
+function rfLegend(){return ''}
 function rfPanel6(){
- const iv=IVs(),ss=iv.sessions,v=V();const init=picked('redflags').filter(x=>x&&x!=='해당 없음');
- const rows=ss.map((s,i)=>{const r=v.rf[s.id]||{};const yes=RF.filter(([id])=>r[id]==='yes');const auto=sessAuto(s,i).filter(a=>r[a]!=='yes'&&r[a]!=='no');const nt=RF.filter(([id])=>!r[id]||r[id]==='nt').length;const worst=yes.some(x=>x[1]==='urgent')?'urgent':yes.some(x=>x[1]==='refer')?'refer':yes.length?'modify':null;
-  return `<tr><td>${H(s.no)}회기</td><td>${H(s.date||'')}</td><td>${yes.length?yes.map(x=>H(x[2])).join('<br>'):'<span class="iv-note">없음</span>'}</td><td>${auto.length?auto.map(a=>'⚠ '+H(RF.find(x=>x[0]===a)[2])).join('<br>'):'-'}</td><td>${nt?nt+'개 미확인':'모두 확인'}</td><td>${worst?`<span class="iv-badge ${RFLV[worst][2]==='bad'?'bad':'warn'}">${RFLV[worst][0]}</span>`:auto.length?'<span class="iv-badge warn">자동 감지 · 확인 필요</span>':nt===RF.length?'<span class="iv-badge">확인 기록 없음</span>':nt?'<span class="iv-badge">일부 미확인</span>':'<span class="iv-badge ok">이상 없음 · 유지 가능</span>'}</td></tr>`}).join('');
- const all=ss.flatMap(s=>RF.filter(([id])=>(v.rf[s.id]||{})[id]==='yes'));
- const worst=all.some(x=>x[1]==='urgent')?'urgent':all.some(x=>x[1]==='refer')?'refer':all.length?'modify':null;
- return `<div class="card v2-rf" id="v2rf6"><h2>🚩 위험신호(Red Flags)와 프로그램 판단</h2>
- <p class="hint">⑤에서 회기별로 기록한 위험신호와 회기 기록에서 자동 감지된 신호를 모아 봅니다. 위험신호가 있으면 '유지·진행'보다 '감량·중단·의뢰 검토'를 먼저 고려합니다.</p>
+ const iv=IVs(),ss=iv.sessions;const init=picked('redflags').filter(x=>x&&x!=='해당 없음');
+ const rows=ss.map((s,i)=>({s,a:sessAuto(s,i)})).filter(r=>r.a.length);
+ return `<div class="card v2-rf" id="v2rf6"><h2>🚩 중단 기준과 프로그램 판단</h2>
+ <p class="hint">회기 기록(중재 전후 통증, 즉시 반응, 이상반응)에서 ⑤의 중단 기준에 해당할 수 있는 반응을 자동으로 찾아 보여 줍니다. 해당하면 '유지·진행'보다 '감량·중단·의뢰 검토'를 먼저 고려하세요.</p>
  <p><b>초기 평가(1-5) 위험신호</b> ${init.length?init.map(H).join(', '):'선택된 위험신호 없음'}</p>
- ${ss.length?`<div class="table-wrap iv-table"><table><thead><tr><th>회기</th><th>날짜</th><th>있음으로 기록</th><th>자동 감지(미확인)</th><th>확인 상태</th><th>권고</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="iv-empty">회기 기록이 없습니다.</div>'}
- ${worst?`<div class="v2-rf-alert ${RFLV[worst][2]}"><b>${RFLV[worst][0]}</b> ${RFLV[worst][1]} <button type="button" class="iv-mini" data-v2act="rfToDecision">판단 초안에 반영</button></div>`:''}
- ${rfLegend()}</div>`;
+ ${!ss.length?'<div class="iv-empty">회기 기록이 없습니다.</div>':rows.length?`<div class="table-wrap iv-table"><table><thead><tr><th>회기</th><th>날짜</th><th>회기 기록에서 보인 반응</th><th>권고</th></tr></thead><tbody>${rows.map(({s,a})=>`<tr><td>${H(s.no)}회기</td><td>${H(s.date||'')}</td><td>${a.map(x=>'⚠ '+H(RF.find(r=>r[0]===x)[2])).join('<br>')}</td><td><span class="iv-badge warn">${RFLV.modify[0]}</span></td></tr>`).join('')}</tbody></table></div>
+ <div class="v2-rf-alert info"><b>${RFLV.modify[0]}</b> ${RFLV.modify[1]} <button type="button" class="iv-mini" data-v2act="rfToDecision">판단 초안에 반영</button></div>`:'<div class="v2-rf-alert info">회기 기록에서 중단 기준에 해당하는 반응이 보이지 않습니다.</div>'}
+ </div>`;
 }
 function rfToDecision(){
- const iv=IVs(),v=V();const all=iv.sessions.flatMap(s=>RF.filter(([id])=>(v.rf[s.id]||{})[id]==='yes').map(x=>({s,x})));if(!all.length)return;
- const worst=all.some(a=>a.x[1]==='urgent')?'urgent':all.some(a=>a.x[1]==='refer')?'refer':'modify';
- const d=iv.review.draft;d.choice=worst==='modify'?'감량':worst==='refer'?'의뢰 검토':'중단';
- d.reason=`[위험신호] ${all.map(a=>a.s.no+'회기: '+a.x[2]).join('; ')} → ${RFLV[worst][0]}. ${RFLV[worst][1]}`+(d.reason?'\n'+d.reason:'');
- persist();B().RENDER.t6();toast('위험신호를 판단 초안에 반영했습니다. 내용을 확인하고 [판단 저장]을 누르세요.');
+ const iv=IVs();const all=iv.sessions.flatMap((s,i)=>sessAuto(s,i).map(a=>({s,x:RF.find(r=>r[0]===a)})));if(!all.length)return;
+ const d=iv.review.draft;d.choice='감량';
+ d.reason=`[중단 기준] ${all.map(a=>a.s.no+'회기: '+a.x[2]).join('; ')} → ${RFLV.modify[0]}. ${RFLV.modify[1]}`+(d.reason?'\n'+d.reason:'');
+ persist();B().RENDER.t6();toast('중단 기준 반응을 판단 초안에 반영했습니다. 내용을 확인하고 [판단 저장]을 누르세요.');
 }
-
 /* ---------- 노출 ---------- */
 window.aidxV2Core={q,qq,H,today,num,V,persist,toast,K,picked,plain,PLAIN_IND,NORM,indById,scoreOf,judge,CRIT,renderSummary,sumSoon,renderPatient,togglePatient,rfPanel5,rfPanel6,rfToDecision,RF,reduced,latestPain,homeItems:()=>homeItems()};
 function homeItems(){return (window.aidxV2Home&&window.aidxV2Home.items())||[]}
